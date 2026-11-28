@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crumble Isles</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Crumble Isles: a floating voxel island that crumbles inward while you gather eight sky seeds and wake the beacon tree"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="stat seeds">
+      <span class="label">SKY SEEDS</span>
+      <span class="value"><b id="seedCount">0</b><span class="of">/8</span><span id="goldenCount" class="golden"></span></span>
+    </div>
+    <div class="stat time" id="timeStat">
+      <span class="label">EDGE REACHES BEACON</span>
+      <span class="value" id="timeLeft">5:00</span>
+    </div>
+    <div class="stat score">
+      <span class="label">SCORE</span>
+      <span class="value" id="score">0</span>
+    </div>
+    <div id="comboBadge"></div>
+  </div>
+
+  <canvas id="minimap" width="132" height="132" aria-label="Island map: the shrinking rim, the beacon and the sky seeds"></canvas>
+
+  <div id="biomeTag">Beacon Glade</div>
+  <div id="ringWarn">NEXT RING FALLS IN <b id="ringIn">14.3s</b></div>
+  <div id="toast"></div>
+
+  <div id="keeper" class="hidden">
+    <span class="portrait" aria-hidden="true"></span>
+    <span class="keeper-text"><b>SPRIG, THE RIM-KEEPER</b><span id="keeperLine"></span></span>
+  </div>
+
+  <div id="banner">
+    <b id="bannerTitle"></b>
+    <span id="bannerSub"></span>
+  </div>
+
+  <div id="crosshair"></div>
+
+  <div id="blockBar" aria-label="Block palette, keys 1 to 6"></div>
+
+  <div id="hint">WASD move &middot; Mouse look &middot; Space jump &middot; Shift sprint &middot; LMB break &middot; RMB place &middot; 1-6 / wheel pick &middot; Esc pause</div>
+</div>
+
+<section id="title" class="screen">
+  <div class="title-inner">
+    <p class="kicker">A floating voxel sandbox</p>
+    <h1>CRUMBLE<span>ISLES</span></h1>
+    <p class="pitch">1 floating island &middot; 6 biomes &middot; 8 sky seeds &middot; 1 beacon tree</p>
+    <p class="lede">The rim falls away ring by ring. Gather every Sky Seed and wake the Beacon Tree before the island eats itself.</p>
+    <button id="startBtn" type="button">Start the descent</button>
+    <div class="controls-grid">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>move</span></div>
+      <div><kbd>Mouse</kbd><span>look</span></div>
+      <div><kbd>Space</kbd><span>jump</span></div>
+      <div><kbd>Shift</kbd><span>sprint</span></div>
+      <div><kbd>LMB</kbd><span>break block</span></div>
+      <div><kbd>RMB</kbd><span>place block</span></div>
+      <div><kbd>1-6</kbd><span>pick block</span></div>
+      <div><kbd>Esc</kbd><span>pause</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="pause" class="screen hidden">
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <p>The island waits. It has 300 seconds of patience.</p>
+    <button id="resumeBtn" type="button">Resume</button>
+    <button id="pauseRestartBtn" class="ghost" type="button">Restart (R)</button>
+    <p class="tiny">WASD move &middot; Space jump &middot; LMB break &middot; RMB place &middot; 1-6 pick block</p>
+  </div>
+</section>
+
+<section id="end" class="screen hidden">
+  <div class="panel end-panel">
+    <p class="kicker" id="endKicker">THE BEACON WAKES</p>
+    <h2 id="endTitle">CRUMBLE ISLES CLEARED</h2>
+    <p id="endReason">All eight Sky Seeds gathered.</p>
+    <div class="rank-line"><span id="endRank">D · Sky Wanderer</span></div>
+    <p class="rank-note" id="endNote"></p>
+    <div class="scoreboard">
+      <div><span>Sky Seeds</span><b id="endSeeds">8/8</b></div>
+      <div><span>Seconds left</span><b id="endTime">0</b></div>
+      <div class="total"><span>Final score</span><b id="endScore">0</b></div>
+    </div>
+    <p class="story" id="endStory"></p>
+    <button id="restartBtn" type="button">Play again (R)</button>
+  </div>
+</section>
+
+<script type="module" src="./game.js"></script>
+</body>
+</html>
