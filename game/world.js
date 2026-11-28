@@ -1,56 +1,56 @@
-// Crumble Isles — world generation and rules.
-// Pure JavaScript with no DOM access: the browser game and the Node checks share this file.
+// Crumble Isles — terrain, rules and scoring.
+// This module touches no DOM: the game and the Node checks both import it.
 
 export const WORLD_SEED = 20261128;
 export const ISLAND_RADIUS = 24;
-export const SAFE_RADIUS = 2; // the beacon core never crumbles
+export const SAFE_RADIUS = 2;
 export const RING_COUNT = 21;
 export const ROUND_SECONDS = 300;
 export const SECONDS_PER_RING = ROUND_SECONDS / RING_COUNT;
 export const SEED_COUNT = 8;
 export const FALL_Y = -10;
 
-// Block ids. Every block is breakable; the six in PALETTE can be placed again.
+// Block ids. The palette blocks can be placed; everything can be broken.
 export const AIR = 0;
-export const GRASS = 1;
-export const DIRT = 2;
-export const STONE = 3;
-export const WOOD = 4;
-export const LEAVES = 5;
-export const SAND = 6;
-export const SNOW = 7;
-export const CRYSTAL = 8;
-export const EMBER = 9;
+export const TURF = 1;
+export const LOAM = 2;
+export const SLATE = 3;
+export const TIMBER = 4;
+export const FROND = 5;
+export const DUNE = 6;
+export const RIME = 7;
+export const GLOW = 8;
+export const CINDER = 9;
 export const MOSS = 10;
 export const SHROOM_STEM = 11;
 export const SHROOM_CAP = 12;
 
-export const PALETTE = [GRASS, STONE, WOOD, LEAVES, SAND, CRYSTAL];
+export const PALETTE = [TURF, SLATE, TIMBER, FROND, DUNE, GLOW];
 
 export const BLOCK_NAMES = {
-  [AIR]: 'Air',
-  [GRASS]: 'Meadow Turf',
-  [DIRT]: 'Loam',
-  [STONE]: 'Rockslate',
-  [WOOD]: 'Timber',
-  [LEAVES]: 'Frond',
-  [SAND]: 'Dunegrain',
-  [SNOW]: 'Rime',
-  [CRYSTAL]: 'Glowcrystal',
-  [EMBER]: 'Cindershell',
+  [AIR]: 'Sky',
+  [TURF]: 'Meadow Turf',
+  [LOAM]: 'Loam',
+  [SLATE]: 'Rockslate',
+  [TIMBER]: 'Timber',
+  [FROND]: 'Frond',
+  [DUNE]: 'Dunegrain',
+  [RIME]: 'Rime',
+  [GLOW]: 'Glowcrystal',
+  [CINDER]: 'Cindershell',
   [MOSS]: 'Moss',
   [SHROOM_STEM]: 'Shroom Stem',
   [SHROOM_CAP]: 'Shroom Cap',
 };
 
-// Six original biomes around the island, plus the beacon glade at its heart.
+// Six ring-shaped biomes and the glade at the centre.
 export const BIOMES = [
-  { id: 'verdant-meadow', name: 'Verdant Meadow', top: GRASS, soil: DIRT },
-  { id: 'ember-grove', name: 'Ember Grove', top: EMBER, soil: STONE },
-  { id: 'frost-shelf', name: 'Frost Shelf', top: SNOW, soil: STONE },
-  { id: 'dune-flats', name: 'Dune Flats', top: SAND, soil: SAND },
-  { id: 'mushroom-hollow', name: 'Mushroom Hollow', top: MOSS, soil: DIRT },
-  { id: 'crystal-strand', name: 'Crystal Strand', top: STONE, soil: STONE },
+  { id: 'verdant-meadow', name: 'Verdant Meadow', top: TURF, soil: LOAM },
+  { id: 'ember-grove', name: 'Ember Grove', top: CINDER, soil: SLATE },
+  { id: 'frost-shelf', name: 'Frost Shelf', top: RIME, soil: SLATE },
+  { id: 'dune-flats', name: 'Dune Flats', top: DUNE, soil: DUNE },
+  { id: 'mushroom-hollow', name: 'Mushroom Hollow', top: MOSS, soil: LOAM },
+  { id: 'crystal-strand', name: 'Crystal Strand', top: SLATE, soil: SLATE },
 ];
 export const GLADE_INDEX = BIOMES.length;
 
@@ -66,14 +66,14 @@ const SY = MAX_Y + 1;
 export const DIMS = { MIN_X, MAX_X, MIN_Z, MAX_Z, MAX_Y, SX, SZ, SY };
 
 // ---------------------------------------------------------------------------
-// Deterministic randomness: mulberry32, seeded from the fixed world seed.
+// Deterministic noise
 // ---------------------------------------------------------------------------
 
 export function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function next() {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
+  let state = seed >>> 0;
+  return function random() {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -87,24 +87,26 @@ function hashInt(x, z, seed) {
   return h >>> 0;
 }
 
-function hash2(x, z, seed) {
+function hash01(x, z, seed) {
   return hashInt(x, z, seed) / 4294967296;
 }
 
-function smoothstep(t) {
+function smooth(t) {
   return t * t * (3 - 2 * t);
 }
 
-function valueNoise(x, z, seed) {
+function noise2(x, z, seed) {
   const x0 = Math.floor(x);
   const z0 = Math.floor(z);
-  const fx = smoothstep(x - x0);
-  const fz = smoothstep(z - z0);
-  const a = hash2(x0, z0, seed);
-  const b = hash2(x0 + 1, z0, seed);
-  const c = hash2(x0, z0 + 1, seed);
-  const d = hash2(x0 + 1, z0 + 1, seed);
-  return (a + (b - a) * fx) * (1 - fz) + (c + (d - c) * fx) * fz;
+  const fx = smooth(x - x0);
+  const fz = smooth(z - z0);
+  const a = hash01(x0, z0, seed);
+  const b = hash01(x0 + 1, z0, seed);
+  const c = hash01(x0, z0 + 1, seed);
+  const d = hash01(x0 + 1, z0 + 1, seed);
+  const top = a + (b - a) * fx;
+  const bottom = c + (d - c) * fx;
+  return top + (bottom - top) * fz;
 }
 
 function fbm(x, z, seed, octaves = 3) {
@@ -113,7 +115,7 @@ function fbm(x, z, seed, octaves = 3) {
   let freq = 1;
   let norm = 0;
   for (let i = 0; i < octaves; i++) {
-    sum += valueNoise(x * freq, z * freq, (seed + i * 1013) | 0) * amp;
+    sum += noise2(x * freq, z * freq, (seed + i * 1013) | 0) * amp;
     norm += amp;
     amp *= 0.5;
     freq *= 2.07;
@@ -122,7 +124,7 @@ function fbm(x, z, seed, octaves = 3) {
 }
 
 // ---------------------------------------------------------------------------
-// Columns, blocks, biomes
+// Storage helpers
 // ---------------------------------------------------------------------------
 
 export function columnIndex(x, z) {
@@ -141,9 +143,9 @@ export function getBlock(world, x, y, z) {
 export function setBlock(world, x, y, z, id) {
   if (!insideBounds(x, y, z)) return false;
   const i = (y * SZ + (z - MIN_Z)) * SX + (x - MIN_X);
-  const before = world.blocks[i];
-  if (before === id) return false;
-  if (before === AIR) world.solidCount++;
+  const previous = world.blocks[i];
+  if (previous === id) return false;
+  if (previous === AIR) world.solidCount++;
   if (id === AIR) world.solidCount--;
   world.blocks[i] = id;
   return true;
@@ -159,32 +161,30 @@ export function surfaceHeight(world, x, z) {
 }
 
 export function biomeIndexAt(x, z) {
-  const d = Math.hypot(x, z);
-  if (d <= 5.5) return GLADE_INDEX;
-  const angle = Math.atan2(z, x); // -PI..PI
-  const sector = Math.floor(((angle + Math.PI) / (Math.PI * 2)) * BIOMES.length) % BIOMES.length;
-  return sector;
+  if (Math.hypot(x, z) <= 5.5) return GLADE_INDEX;
+  const turn = Math.atan2(z, x);
+  return Math.floor(((turn + Math.PI) / (Math.PI * 2)) * BIOMES.length) % BIOMES.length;
 }
 
 export function biomeAt(world, x, z) {
   if (x < MIN_X || x > MAX_X || z < MIN_Z || z > MAX_Z) return { id: 'the-void', name: 'The Void' };
-  const index = world.biomeMap[columnIndex(x, z)];
-  return index === GLADE_INDEX ? { id: 'beacon-glade', name: 'Beacon Glade' } : BIOMES[index];
+  const i = world.biomeMap[columnIndex(x, z)];
+  return i === GLADE_INDEX ? { id: 'beacon-glade', name: 'Beacon Glade' } : BIOMES[i];
 }
 
-function islandEdgeAt(x, z, seed) {
-  // Slightly ragged coastline, always inside the crumbling rim.
-  return Math.min(ISLAND_RADIUS, 22.9 + valueNoise(x * 0.13, z * 0.13, (seed ^ 0x51ed) | 0) * 1.5);
+function coastline(x, z, seed) {
+  const wobble = noise2(x * 0.13, z * 0.13, (seed ^ 0x51ed) | 0);
+  return Math.min(ISLAND_RADIUS, 22.9 + wobble * 1.5);
 }
 
-function surfaceFor(x, z, d, seed) {
+function heightFor(x, z, distance, seed) {
   const n = fbm(x * 0.075, z * 0.075, seed, 3);
   let h = 7 + Math.round(n * 5);
-  if (d > 17) {
-    const rim = (d - 17) / 7;
+  if (distance > 17) {
+    const rim = (distance - 17) / 7;
     h -= Math.round(rim * rim * 3);
   }
-  if (d <= 6) h = 8 + Math.round(n * 1.2);
+  if (distance <= 6) h = 8 + Math.round(n * 1.2);
   return Math.max(3, h);
 }
 
@@ -206,54 +206,52 @@ export function createWorld(seed = WORLD_SEED) {
     crumbledColumns: 0,
   };
 
-  // Pass 1: solid columns, surface heights and biome map.
+  // 1. Solid columns, surface heights and the biome sector map.
   for (let z = MIN_Z; z <= MAX_Z; z++) {
     for (let x = MIN_X; x <= MAX_X; x++) {
       const d = Math.hypot(x, z);
-      const edge = islandEdgeAt(x, z, seed);
       const ci = columnIndex(x, z);
       const biome = biomeIndexAt(x, z);
       world.biomeMap[ci] = biome;
-      if (d > edge) {
+      if (d > coastline(x, z, seed)) {
         world.terrain[ci] = -1;
         continue;
       }
-      const h = surfaceFor(x, z, d, seed);
+      const h = heightFor(x, z, d, seed);
       world.terrain[ci] = h;
-      const info = biome === GLADE_INDEX ? { top: MOSS, soil: STONE } : BIOMES[biome];
+      const info = biome === GLADE_INDEX ? { top: MOSS, soil: SLATE } : BIOMES[biome];
       const depth = 4 + Math.round((1 - Math.min(1, d / ISLAND_RADIUS)) * 7);
       const bottom = Math.max(1, h - depth);
       for (let y = bottom; y <= h; y++) {
-        let id = STONE;
+        let id = SLATE;
         if (y === h) {
           id = info.top;
-          if (biome === 5 && hash2(x, z, seed + 41) < 0.28) id = CRYSTAL;
-          if (biome === GLADE_INDEX) id = (x * x + z * z <= 2) ? CRYSTAL : MOSS;
+          if (biome === 5 && hash01(x, z, seed + 41) < 0.28) id = GLOW;
+          if (biome === GLADE_INDEX) id = x * x + z * z <= 2 ? GLOW : MOSS;
         } else if (y >= h - 2) {
           id = info.soil;
-          if (biome === 1 && hash2(x, z, seed + 77) < 0.35) id = EMBER;
+          if (biome === 1 && hash01(x, z, seed + 77) < 0.35) id = CINDER;
         }
         setBlock(world, x, y, z, id);
       }
     }
   }
 
-  // Pass 2: per-biome decorations. Each column seeds its own RNG, so the order
-  // of the loop never changes the result.
-  const canopy = (cx, cy, cz, id, radius) => {
+  const blob = (cx, cy, cz, id, radius) => {
+    const r2 = radius * radius + 0.5;
     for (let dy = -radius; dy <= radius; dy++) {
       for (let dz = -radius; dz <= radius; dz++) {
         for (let dx = -radius; dx <= radius; dx++) {
-          if (dx * dx + dy * dy + dz * dz > radius * radius + 0.5) continue;
-          const x = cx + dx;
-          const y = cy + dy;
-          const z = cz + dz;
-          if (getBlock(world, x, y, z) === AIR) setBlock(world, x, y, z, id);
+          if (dx * dx + dy * dy + dz * dz > r2) continue;
+          if (getBlock(world, cx + dx, cy + dy, cz + dz) === AIR) {
+            setBlock(world, cx + dx, cy + dy, cz + dz, id);
+          }
         }
       }
     }
   };
 
+  // 2. Decorations. Each column owns its random stream, so loop order is irrelevant.
   for (let z = MIN_Z; z <= MAX_Z; z++) {
     for (let x = MIN_X; x <= MAX_X; x++) {
       const ci = columnIndex(x, z);
@@ -268,19 +266,19 @@ export function createWorld(seed = WORLD_SEED) {
 
       if (biome === 0 && roll < 0.045) {
         const trunk = 3 + Math.floor(rng() * 2);
-        for (let i = 1; i <= trunk; i++) setBlock(world, x, h + i, z, WOOD);
-        canopy(x, h + trunk + 1, z, LEAVES, 2);
+        for (let i = 1; i <= trunk; i++) setBlock(world, x, h + i, z, TIMBER);
+        blob(x, h + trunk + 1, z, FROND, 2);
       } else if (biome === 1 && roll < 0.035) {
-        for (let i = 1; i <= 3; i++) setBlock(world, x, h + i, z, WOOD);
-        canopy(x, h + 4, z, EMBER, 1);
-        setBlock(world, x, h + 5, z, EMBER);
+        for (let i = 1; i <= 3; i++) setBlock(world, x, h + i, z, TIMBER);
+        blob(x, h + 4, z, CINDER, 1);
+        setBlock(world, x, h + 5, z, CINDER);
       } else if (biome === 2 && roll < 0.05) {
         const spike = 1 + Math.floor(rng() * 3);
-        for (let i = 1; i <= spike; i++) setBlock(world, x, h + i, z, CRYSTAL);
+        for (let i = 1; i <= spike; i++) setBlock(world, x, h + i, z, GLOW);
       } else if (biome === 3 && roll < 0.04) {
-        setBlock(world, x, h + 1, z, SAND);
-        setBlock(world, x, h + 2, z, SAND);
-        setBlock(world, x, h + 3, z, STONE);
+        setBlock(world, x, h + 1, z, DUNE);
+        setBlock(world, x, h + 2, z, DUNE);
+        setBlock(world, x, h + 3, z, SLATE);
       } else if (biome === 4 && roll < 0.05) {
         const stem = 2 + Math.floor(rng() * 2);
         for (let i = 1; i <= stem; i++) setBlock(world, x, h + i, z, SHROOM_STEM);
@@ -291,41 +289,40 @@ export function createWorld(seed = WORLD_SEED) {
         setBlock(world, x, capY + 1, z, SHROOM_CAP);
       } else if (biome === 5 && roll < 0.06) {
         const spike = 1 + Math.floor(rng() * 2);
-        for (let i = 1; i <= spike; i++) setBlock(world, x, h + i, z, CRYSTAL);
+        for (let i = 1; i <= spike; i++) setBlock(world, x, h + i, z, GLOW);
       }
     }
   }
 
-  // Beacon Tree at the island's heart: a glowing timber spire.
-  const cy = world.terrain[columnIndex(0, 0)];
-  const trunkHeight = 8;
-  for (let i = 1; i <= trunkHeight; i++) setBlock(world, 0, cy + i, 0, WOOD);
-  canopy(0, cy + trunkHeight + 1, 0, LEAVES, 3);
-  setBlock(world, 0, cy + trunkHeight + 1, 0, CRYSTAL);
+  // 3. Beacon Tree: a timber spire in the glade, crowned in glowcrystal.
+  const baseY = world.terrain[columnIndex(0, 0)];
+  for (let i = 1; i <= 8; i++) setBlock(world, 0, baseY + i, 0, TIMBER);
+  blob(0, baseY + 9, 0, FROND, 3);
+  setBlock(world, 0, baseY + 9, 0, GLOW);
   for (const [ax, az] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) {
-    const anchorY = Math.max(surfaceHeight(world, ax, az), cy);
-    setBlock(world, ax, anchorY + 1, az, CRYSTAL);
-    setBlock(world, ax, anchorY + 2, az, CRYSTAL);
+    const anchorY = Math.max(surfaceHeight(world, ax, az), baseY);
+    setBlock(world, ax, anchorY + 1, az, GLOW);
+    setBlock(world, ax, anchorY + 2, az, GLOW);
   }
-  world.beacon = { x: 0, y: cy, z: 0, topY: cy + trunkHeight + 4, grown: false };
+  world.beacon = { x: 0, y: baseY, z: 0, topY: baseY + 12, grown: false };
 
-  // Sky Seeds: one in each biome, plus two extra, all inside the safe-to-explore ring.
-  const seedRng = mulberry32((seed ^ 0x7ac3) >>> 0);
-  const positions = [];
+  // 4. Eight Sky Seeds: one per biome, plus two extras, all well inside the rim.
+  const rng = mulberry32((seed ^ 0x7ac3) >>> 0);
+  const spots = [];
   for (let i = 0; i < BIOMES.length; i++) {
-    positions.push({ biome: i, angle: -Math.PI + (i + 0.5) * ((Math.PI * 2) / BIOMES.length), radius: 8.5 + seedRng() * 5 });
+    const angle = -Math.PI + (i + 0.5) * ((Math.PI * 2) / BIOMES.length);
+    spots.push({ biome: i, angle, radius: 8.5 + rng() * 5 });
   }
-  positions.push({ biome: 0, angle: -0.9, radius: 7.5 + seedRng() * 2.5 });
-  positions.push({ biome: 3, angle: 2.1, radius: 7.5 + seedRng() * 2.5 });
+  spots.push({ biome: 0, angle: -0.9, radius: 7.5 + rng() * 2.5 });
+  spots.push({ biome: 3, angle: 2.1, radius: 7.5 + rng() * 2.5 });
 
-  world.seeds = positions.map((p, i) => {
-    const x = Math.round(Math.cos(p.angle) * p.radius);
-    const z = Math.round(Math.sin(p.angle) * p.radius);
+  world.seeds = spots.map((spot, i) => {
+    const x = Math.round(Math.cos(spot.angle) * spot.radius);
+    const z = Math.round(Math.sin(spot.angle) * spot.radius);
     const ground = Math.max(3, surfaceHeight(world, x, z));
     let y = ground + 2;
-    // Keep each orb in open air, clear of canopies and mushroom caps.
     while (y < ground + 7 && getBlock(world, x, y, z) !== AIR) y++;
-    return { id: i, biome: BIOMES[p.biome].name, x, y, z, collected: false };
+    return { id: i, biome: BIOMES[spot.biome].name, x, y, z, collected: false };
   });
 
   return world;
@@ -337,12 +334,11 @@ export function findSpawn(world) {
 }
 
 // ---------------------------------------------------------------------------
-// Break / place
+// Breaking and building
 // ---------------------------------------------------------------------------
 
 export function breakBlock(world, x, y, z) {
-  const id = getBlock(world, x, y, z);
-  if (id === AIR) return false;
+  if (getBlock(world, x, y, z) === AIR) return false;
   setBlock(world, x, y, z, AIR);
   return true;
 }
@@ -351,12 +347,12 @@ export function placeBlock(world, block, x, y, z) {
   if (block === AIR || block === undefined) return false;
   if (!insideBounds(x, y, z)) return false;
   if (getBlock(world, x, y, z) !== AIR) return false;
-  if (isColumnCleared(world, x, z)) return false; // nothing holds a block up out there
+  if (isColumnCleared(world, x, z)) return false;
   return setBlock(world, x, y, z, block);
 }
 
 // ---------------------------------------------------------------------------
-// The twist: the rim crumbles inward, ring by ring.
+// The crumble
 // ---------------------------------------------------------------------------
 
 export function ringOf(x, z) {
@@ -395,10 +391,6 @@ export function clearColumn(world, x, z) {
   return removed;
 }
 
-/**
- * Clears every ring that should have fallen by `elapsedSeconds`.
- * Returns the rings cleared by this call, each with the blocks it took.
- */
 export function applyCrumble(world, elapsedSeconds) {
   const target = clearedRingsAt(elapsedSeconds);
   const steps = [];
@@ -428,7 +420,7 @@ export function remainingBlocks(world) {
 }
 
 // ---------------------------------------------------------------------------
-// Seeds, score, win and lose
+// Seeds, score and run states
 // ---------------------------------------------------------------------------
 
 export function seedsCollected(world) {
@@ -456,19 +448,15 @@ export function scoreFor(collected, secondsRemaining) {
   return collected * 1000 + Math.max(0, Math.ceil(secondsRemaining)) * 10;
 }
 
-// ---------------------------------------------------------------------------
-// Golden seeds, combo scoring and end-of-run ranks
-// ---------------------------------------------------------------------------
-
 export const GOLDEN_BONUS = 2000;
-export const COMBO_WINDOW = 18; // seconds between seeds to keep a chain alive
+export const COMBO_WINDOW = 18;
 export const GREAT_CRUMBLE_SECONDS = 60;
 
 export function comboBonus(streak) {
   return streak > 1 ? (streak - 1) * 500 : 0;
 }
 
-export function scoreBreakdown({ seeds = 0, secondsLeft = 0, golden = 0, combo = 0 }) {
+export function scoreBreakdown({ seeds = 0, secondsLeft = 0, golden = 0, combo = 0 } = {}) {
   const base = scoreFor(seeds, secondsLeft);
   return {
     base,
@@ -478,7 +466,6 @@ export function scoreBreakdown({ seeds = 0, secondsLeft = 0, golden = 0, combo =
   };
 }
 
-// A meteor-shower drop: rare, worth double, and never required to win.
 export function createGoldenSeed(world, index = 0) {
   const rng = mulberry32((world.seed ^ (0x51f1 + index * 7919)) >>> 0);
   const angle = rng() * Math.PI * 2;
@@ -504,10 +491,9 @@ export const RANKS = [
 ];
 
 export function rankFor({ seeds = 0, secondsLeft = 0, golden = 0 } = {}) {
-  let rank = RANKS[0];
-  for (const r of RANKS) if (seeds >= r.min) rank = r;
+  const fallback = RANKS.reduce((best, r) => (seeds >= r.min ? r : best), RANKS[0]);
   if (seeds === SEED_COUNT && secondsLeft >= 180) {
-    return { title: 'Beacon Warden', grade: 'S', note: 'Eight seeds, three minutes to spare. The isles will remember your name.' };
+    return { title: 'Beacon Warden', grade: 'S', note: 'Eight seeds, three minutes spare. The isles will remember your name.' };
   }
   if (seeds === SEED_COUNT && secondsLeft >= 90) {
     return { title: 'Sky Gardener', grade: 'A', note: 'Every seed found a hand, and the beacon bloomed in time.' };
@@ -518,20 +504,20 @@ export function rankFor({ seeds = 0, secondsLeft = 0, golden = 0 } = {}) {
   if (seeds >= 7 && golden > 0) {
     return { title: 'Rim Rider', grade: 'B+', note: 'One seed short, one golden memory long.' };
   }
-  return { title: rank.title, grade: seeds >= 6 ? 'B' : seeds >= 4 ? 'C' : 'D', note: rank.note };
+  return { title: fallback.title, grade: seeds >= 6 ? 'B' : seeds >= 4 ? 'C' : 'D', note: fallback.note };
 }
 
 export function endStory(state, reason) {
   if (state === 'win') {
-    return 'The Beacon Tree drinks the last seed and blooms into light. The isles hold, the rim rests, and somewhere below a new edge begins to form. Your name is cut into the beacon bark.';
+    return 'The Beacon Tree takes the last seed and opens like a lantern. The isles hold, the rim rests, and somewhere below a fresh edge begins to form. Your name is cut into the bark in a hand that is not yours.';
   }
   if (reason === 'fell-into-the-sky') {
-    return 'You step past the last ring and the sky takes you. Far above, the keeper lifts the lantern once, then lets it dim. The seeds will wait for another climber.';
+    return 'You step past the final ring and the sky accepts you. Far above, the keeper raises the lantern once, then lets it dim. The seeds will wait for another climber with steadier feet.';
   }
   if (reason === 'crumble-reached-the-beacon') {
-    return 'The rim closes on the Beacon Tree. Its light folds inward, the isles curl like a fist around the dark, and the last seed goes out with a sound like a held breath.';
+    return 'The rim closes around the Beacon Tree. Its light folds inward, the isles curl like a fist around the dark, and the last seed goes out with the sound of a held breath released.';
   }
-  return 'The clock runs dry. The rim takes the grove, then the hollow, then the glade, and the beacon sinks with the island still whispering your name.';
+  return 'The clock runs dry. The rim takes the grove, then the hollow, then the glade, and the beacon sinks with the island still whispering your name into the cloud sea.';
 }
 
 export function growBeacon(world) {
@@ -539,14 +525,12 @@ export function growBeacon(world) {
   world.beacon.grown = true;
   let added = 0;
   const top = world.beacon.topY;
-  for (let i = 1; i <= 4; i++) {
-    if (setBlock(world, 0, top + i, 0, CRYSTAL)) added++;
-  }
+  for (let i = 1; i <= 4; i++) if (setBlock(world, 0, top + i, 0, GLOW)) added++;
   for (let r = 1; r <= 4; r++) {
     for (let dz = -r; dz <= r; dz++) {
       for (let dx = -r; dx <= r; dx++) {
         if (Math.abs(dx) !== r && Math.abs(dz) !== r) continue;
-        if (setBlock(world, dx, top - 1, dz, CRYSTAL)) added++;
+        if (setBlock(world, dx, top - 1, dz, GLOW)) added++;
       }
     }
   }
@@ -578,7 +562,7 @@ export function gameStatus(world, playerY, elapsedSeconds) {
 }
 
 // ---------------------------------------------------------------------------
-// Voxel raycast (used for breaking, placing and the aim highlight)
+// Voxel raycast (aim, break and place)
 // ---------------------------------------------------------------------------
 
 export function raycastBlock(world, origin, dir, maxDistance = 6) {
@@ -639,16 +623,15 @@ export function raycastBlock(world, origin, dir, maxDistance = 6) {
   return null;
 }
 
-// A stable digest of a world's blocks, for the determinism checks.
 export function worldDigest(world) {
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
   for (let i = 0; i < world.blocks.length; i++) {
     const v = world.blocks[i];
-    h1 = Math.imul(h1 ^ v, 16777619) >>> 0;
-    h2 = (Math.imul(h2 ^ (v + i), 2246822519) + 3266489917) >>> 0;
+    a = Math.imul(a ^ v, 16777619) >>> 0;
+    b = (Math.imul(b ^ (v + i), 2246822519) + 3266489917) >>> 0;
   }
-  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
 }
 
 export function seedSignature(world) {

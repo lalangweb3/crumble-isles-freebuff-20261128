@@ -8,6 +8,8 @@ A first-person voxel sandbox on one floating island that is eating itself. The r
 
 Everything — terrain, textures, sky, particles, HUD, even the keeper's portrait — is drawn in code. No libraries, no fonts, no image files, no network requests.
 
+Bounty page: [make.fun/bounty/make-minecraft-01](https://make.fun/bounty/make-minecraft-01)
+
 ## Play
 
 ```bash
@@ -64,11 +66,11 @@ Starts a local static server, drives the Playwright headless Chrome shell over t
 ```
 main.ts              build entry: checks, output bundle, dossier.json
 game/index.html      markup for the canvas, HUD and screens
-game/style.css       all UI styling and code-drawn portrait
+game/style.css       all UI styling and the code-drawn keeper portrait
 game/world.js        generation, break/place, crumble rings, seeds, score, ranks
 game/render.js       software voxel renderer, sky, particles, minimap
 game/game.js         loop, input, physics, events, HUD, scene staging
-test/test-core.js    headless world-rule checks
+test/test-core.js    25 headless world-rule checks
 scripts/shot.js      CDP screenshot capture
 screenshots/         four 960×540 captures
 DOSSIER.md           design dossier

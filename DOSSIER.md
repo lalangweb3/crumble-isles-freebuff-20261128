@@ -4,25 +4,25 @@
 
 ## The pitch
 
-Most voxel sandboxes give you a world and ask what you want to build. Crumble Isles gives you a world with a countdown written into its geometry: the ground you are standing on is also the clock. The island is 24 blocks in radius; every 14.29 seconds the outermost remaining ring is deleted, all the way in. There is no safe place to camp, no resource to hoard and no way to stop it — only a route to run, blocks to break, and a beacon at the centre that will be the last thing left.
+Most voxel sandboxes hand you a world and ask what you want to build. Crumble Isles hands you a world with a countdown written into its geometry: the ground under your feet is also the clock. The island is 24 blocks in radius; every 14.29 seconds the outermost remaining ring is deleted, all the way in. There is no safe place to camp, no resource to hoard and no way to stop it — only a route to run, blocks to break, and a beacon at the centre that will be the last thing left.
 
 The twist is legible from the first frame: you can *see* the sky through the island where you stood a minute ago.
 
 ## The island
 
-One hand-built island, generated deterministically from seed `20261128`: a height-mapped mossy disc with ragged edges, a central beacon glade, and six original biomes arranged around it.
+One hand-built island, generated deterministically from seed `20261128`: a height-mapped mossy disc with a ragged coastline, a central beacon glade, and six original biomes arranged around it.
 
 | Biome | Character | Signature blocks |
 | --- | --- | --- |
-| Verdant Meadow | soft rolling grass, broad-leaf trees | turf, timber, fronds |
-| Ember Grove | scorched red soil, ember canopies | ember shell, cinders |
-| Frost Shelf | pale rime and crystal spikes | rime, glowcrystal |
-| Dune Flats | sand shelves and flat horizons | dunegrain, sandstone stacks |
-| Mushroom Hollow | mossy floor, red-capped shrooms | shroom stem and cap, moss |
-| Crystal Strand | stone flats threaded with cyan spires | glowcrystal, rockslate |
-| Beacon Glade | the heart: a crystal-crowned timber spire | crystal, moss |
+| Verdant Meadow | soft rolling turf, broad-leaf trees | Meadow Turf, Timber, Frond |
+| Ember Grove | scorched red soil, ember canopies | Cindershell, Cinder |
+| Frost Shelf | pale rime and crystal spikes | Rime, Glowcrystal |
+| Dune Flats | sand shelves and stone stacks | Dunegrain, Rockslate |
+| Mushroom Hollow | mossy floor, red-capped shrooms | Moss, Shroom Stem, Shroom Cap |
+| Crystal Strand | stone flats threaded with cyan spires | Glowcrystal, Rockslate |
+| Beacon Glade | the heart: a crystal-crowned timber spire | Glowcrystal, Moss |
 
-Eight Sky Seeds float one per biome plus two extras, all inside radius 13.5 so they are reachable before the rim gets tight. The sky tint, fog and light drifts with the biome you are standing in, so running the ring reads as travel, not a reskin.
+Eight Sky Seeds float one per biome plus two extras, all inside radius 13.5 so they are reachable before the rim gets tight. The sky gradient, cloud drift, fog and light shift with the biome you are standing in, so running the ring reads as travel rather than a reskin.
 
 ## Systems
 
@@ -50,9 +50,9 @@ A named guide who comments on each seed, the golden drop, the Great Crumble and 
 
 ## Look
 
-The renderer is a software voxel rasteriser on a 2D canvas: projected cube faces, back-face and neighbour culling, near clipping, depth sorting by face, cached fog. The sky is a per-biome gradient with a cloud sea, drifting sun and clouds, a volumetric-looking beacon beam, billboard orbs, and a vignette. Type is system fonts; every icon, swatch and portrait is CSS or canvas. No CDN, no assets, no network at runtime.
+The renderer is a software voxel rasteriser on a 2D canvas: projected cube faces, back-face and neighbour culling, near clipping, depth sorting by face, and cached fog. The sky is a per-biome gradient with a cloud sea, drifting sun and clouds, a volumetric-looking beacon beam, billboard orbs, and a vignette. Type is system fonts; every icon, swatch and portrait is CSS or canvas. No CDN, no assets, no network at runtime.
 
-Palette: deep ink navy, bone white, amber and ember for the island's warmth, teal for seeds and the keeper, violet only at the edges of the end screen. The title screen is deliberately quiet — the island is visible but blurred behind it, so the first click feels like stepping through glass.
+Palette: deep ink navy, bone white, amber and ember for the island's warmth, teal for seeds and the keeper, violet only at the edges of the end screen. The title screen is deliberately quiet — the island is visible behind it, so the first click feels like stepping through glass.
 
 ## Controls
 
@@ -71,6 +71,7 @@ game/world.js    rules and generation (shared by the browser and the tests)
 game/render.js   software renderer, sky, particles, minimap
 game/game.js     loop, input, physics, events, HUD, staging for screenshots
 game/style.css   HUD, screens, code-drawn keeper portrait
+game/index.html  canvas, HUD and screen markup
 test/test-core.js 25 headless checks
 main.ts          checks + output bundle + dossier.json
 scripts/shot.js  screenshot capture
@@ -78,7 +79,7 @@ scripts/shot.js  screenshot capture
 
 ## Choices and trade-offs
 
-- **No libraries.** The software renderer is slower than WebGL but fully deterministic, works in any headless browser, and keeps the bundle at five files and ~100 KiB.
+- **No libraries.** The software renderer is slower than WebGL but fully deterministic, works in any headless browser, and keeps the bundle at five files and roughly 100 KiB.
 - **Golden Seed is additive.** Making it required would turn an optional risk into a chore and break the "eight seeds" clarity of the pitch.
 - **The Great Crumble is cosmetic.** Changing the ring schedule late would feel arbitrary; the tension comes from the light, the particles and the keeper, while the rules stay honest.
 - **Staged screenshot scenes** (`?mode=…`) are part of the game's boot path, not separate mock-ups: they use the real world, HUD and camera, frozen after four frames.

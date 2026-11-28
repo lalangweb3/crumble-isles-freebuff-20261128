@@ -1,10 +1,9 @@
-// Crumble Isles — capture the four screenshots.
+// Crumble Isles — capture four 960x540 screenshots of the real game.
 //
 //   node scripts/shot.js
 //
-// Serves the project over a local HTTP port, drives the headless Chrome shell that ships
-// with Playwright's browser cache over the DevTools protocol, waits for the game to report
-// window.__shotReady, then captures a 960x540 PNG for each staged scene.
+// Serves the repository on a local port, launches the headless Chrome shell,
+// waits for each staged scene to report window.__shotReady, then saves a JPEG.
 
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -13,17 +12,17 @@ import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = fileURLToPath(new URL('..', import.meta.url));
-const shotsDir = join(here, 'screenshots');
+const root = fileURLToPath(new URL('..', import.meta.url));
+const shotDir = join(root, 'screenshots');
 const WIDTH = 960;
 const HEIGHT = 540;
-const MAX_BYTES = 256 * 1024;
+const LIMIT = 256 * 1024;
 
 const SHOTS = [
-  { name: '01-title.jpg', mode: 'title', label: 'title — the island and its promise' },
-  { name: '02-midplay.jpg', mode: 'play', label: 'midplay — HUD, combo, keeper, seeds' },
-  { name: '03-edge.jpg', mode: 'edge', label: 'edge — ring 17 fell, the sky shows through' },
-  { name: '04-win.jpg', mode: 'win', label: 'win — beacon awake, rank and story' },
+  { file: '01-title.jpg', mode: 'title', note: 'title — the island before the fall' },
+  { file: '02-midplay.jpg', mode: 'play', note: 'midplay — HUD, combo, keeper, seeds' },
+  { file: '03-edge.jpg', mode: 'edge', note: 'edge — ring 17 fell, sky through the island' },
+  { file: '04-win.jpg', mode: 'win', note: 'win — beacon awake, rank and story' },
 ];
 
 const MIME = {
@@ -33,30 +32,31 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
 };
 
-function findChrome() {
+function chromePath() {
   if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
   const cache = join(process.env.HOME ?? '', '.cache', 'ms-playwright');
   if (!existsSync(cache)) return null;
-  const dirs = readdirSync(cache).filter((d) => d.startsWith('chromium_headless_shell'));
-  for (const dir of dirs) {
-    const path = join(cache, dir, 'chrome-headless-shell-linux64', 'chrome-headless-shell');
-    if (existsSync(path)) return path;
+  for (const entry of readdirSync(cache).sort().reverse()) {
+    if (!entry.startsWith('chromium_headless_shell')) continue;
+    const candidate = join(cache, entry, 'chrome-headless-shell-linux64', 'chrome-headless-shell');
+    if (existsSync(candidate)) return candidate;
   }
   return null;
 }
 
-function startServer() {
+function staticServer() {
   const server = createServer(async (req, res) => {
     try {
-      const url = new URL(req.url ?? '/', 'http://localhost');
-      let path = decodeURIComponent(url.pathname);
-      if (path === '/' || path.endsWith('/')) path += 'index.html';
-      const full = normalize(join(here, path));
-      if (!full.startsWith(here)) throw new Error('escape');
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      let file = decodeURIComponent(url.pathname);
+      if (file === '/' || file.endsWith('/')) file += 'index.html';
+      const full = normalize(join(root, file));
+      if (!full.startsWith(root)) throw new Error('outside root');
       const body = await readFile(full);
       res.writeHead(200, {
         'content-type': MIME[extname(full).toLowerCase()] ?? 'application/octet-stream',
@@ -71,58 +71,59 @@ function startServer() {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-class CDP {
-  constructor(ws) {
-    this.ws = ws;
-    this.nextId = 1;
-    this.pending = new Map();
-    this.sessionId = null;
-    this.pageErrors = [];
-    ws.addEventListener('message', (event) => {
+class Devtools {
+  constructor(socket) {
+    this.socket = socket;
+    this.id = 1;
+    this.open = new Map();
+    this.session = null;
+    this.errors = [];
+    socket.addEventListener('message', (event) => {
       const msg = JSON.parse(event.data);
-      if (msg.id && this.pending.has(msg.id)) {
-        const { resolve, reject } = this.pending.get(msg.id);
-        this.pending.delete(msg.id);
-        if (msg.error) reject(new Error(`${msg.error.message} (${msg.error.code})`));
-        else resolve(msg.result);
+      if (msg.id && this.open.has(msg.id)) {
+        const { ok, fail } = this.open.get(msg.id);
+        this.open.delete(msg.id);
+        if (msg.error) fail(new Error(msg.error.message));
+        else ok(msg.result);
         return;
       }
       if (msg.method === 'Runtime.exceptionThrown') {
         const d = msg.params.exceptionDetails;
-        this.pageErrors.push(d.exception?.description ?? d.text);
+        this.errors.push(d.exception?.description ?? d.text);
       }
       if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
-        this.pageErrors.push(msg.params.args.map((a) => a.value ?? a.description).join(' '));
+        this.errors.push(msg.params.args.map((a) => a.value ?? a.description).join(' '));
       }
     });
   }
 
   static connect(url) {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(url);
-      ws.addEventListener('open', () => resolve(new CDP(ws)));
-      ws.addEventListener('error', () => reject(new Error(`cannot connect to ${url}`)));
+      const socket = new WebSocket(url);
+      socket.addEventListener('open', () => resolve(new Devtools(socket)));
+      socket.addEventListener('error', () => reject(new Error(`cannot reach ${url}`)));
     });
   }
 
-  send(method, params = {}, sessionId = this.sessionId) {
-    const id = this.nextId++;
-    const payload = { id, method, params };
-    if (sessionId) payload.sessionId = sessionId;
+  send(method, params = {}, sessionId = this.session) {
+    const id = this.id++;
+    const message = { id, method, params };
+    if (sessionId) message.sessionId = sessionId;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.ws.send(JSON.stringify(payload));
-      setTimeout(() => {
-        if (this.pending.has(id)) {
-          this.pending.delete(id);
-          reject(new Error(`${method} timed out`));
-        }
+      const timer = setTimeout(() => {
+        this.open.delete(id);
+        reject(new Error(`${method} timed out`));
       }, 30000);
+      this.open.set(id, {
+        ok: (result) => { clearTimeout(timer); resolve(result); },
+        fail: (err) => { clearTimeout(timer); reject(err); },
+      });
+      this.socket.send(JSON.stringify(message));
     });
   }
 }
 
-function launchChrome(bin, userDataDir) {
+function launch(bin, profile) {
   const args = [
     '--headless',
     '--no-sandbox',
@@ -135,34 +136,38 @@ function launchChrome(bin, userDataDir) {
     '--force-device-scale-factor=1',
     `--window-size=${WIDTH},${HEIGHT}`,
     '--remote-debugging-port=0',
-    `--user-data-dir=${userDataDir}`,
+    `--user-data-dir=${profile}`,
     'about:blank',
   ];
   const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
   return new Promise((resolve, reject) => {
-    let buffer = '';
-    const timer = setTimeout(() => reject(new Error(`chrome did not report a debugger port:\n${buffer}`)), 20000);
-    const onData = (chunk) => {
-      buffer += chunk.toString();
-      const match = buffer.match(/DevTools listening on (ws:\/\/\S+)/);
-      if (match) {
+    let log = '';
+    const timer = setTimeout(() => reject(new Error(`no debugger port from chrome:\n${log}`)), 20000);
+    const watch = (chunk) => {
+      log += chunk.toString();
+      const found = log.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (found) {
         clearTimeout(timer);
-        resolve({ child, wsUrl: match[1] });
+        resolve({ child, wsUrl: found[1] });
       }
     };
-    child.stderr.on('data', onData);
-    child.stdout.on('data', onData);
+    child.stdout.on('data', watch);
+    child.stderr.on('data', watch);
     child.on('exit', (code) => {
       clearTimeout(timer);
-      reject(new Error(`chrome exited early (${code})\n${buffer}`));
+      reject(new Error(`chrome exited (${code}):\n${log}`));
     });
   });
 }
 
 async function evaluate(cdp, expression) {
-  const res = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-  if (res.exceptionDetails) throw new Error(res.exceptionDetails.text);
-  return res.result.value;
+  const out = await cdp.send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  });
+  if (out.exceptionDetails) throw new Error(out.exceptionDetails.text);
+  return out.result.value;
 }
 
 function imageSize(buf) {
@@ -185,25 +190,23 @@ function imageSize(buf) {
 }
 
 async function main() {
-  const bin = findChrome();
+  const bin = chromePath();
   if (!bin) {
-    console.error('No Chrome headless shell found. Set CHROME_BIN to a chrome-headless-shell binary.');
+    console.error('No chrome-headless-shell found. Set CHROME_BIN to one.');
     process.exit(1);
   }
-  await mkdir(shotsDir, { recursive: true });
+  await mkdir(shotDir, { recursive: true });
 
-  const server = await startServer();
-  const port = server.address().port;
-  const base = `http://127.0.0.1:${port}`;
-  const userDataDir = `/tmp/crumble-chrome-${process.pid}`;
-  console.log(`serving ${here}\n  at ${base}\n  chrome ${bin}\n`);
+  const server = await staticServer();
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const profile = `/tmp/crumble-shots-${process.pid}`;
+  console.log(`serving ${root}\n  at ${base}\n  browser ${bin}\n`);
 
-  const { child, wsUrl } = await launchChrome(bin, userDataDir);
-  const cdp = await CDP.connect(wsUrl);
-
+  const { child, wsUrl } = await launch(bin, profile);
+  const cdp = await Devtools.connect(wsUrl);
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
-  cdp.sessionId = sessionId;
+  cdp.session = sessionId;
 
   await cdp.send('Page.enable');
   await cdp.send('Runtime.enable');
@@ -214,13 +217,13 @@ async function main() {
     mobile: false,
   });
 
-  let failed = false;
+  let bad = 0;
   for (const shot of SHOTS) {
-    const url = `${base}/game/index.html?mode=${shot.mode}`;
-    cdp.pageErrors.length = 0;
-    await cdp.send('Page.navigate', { url });
+    cdp.errors.length = 0;
+    await cdp.send('Page.navigate', { url: `${base}/game/index.html?mode=${shot.mode}` });
+
     let ready = false;
-    const deadline = Date.now() + 20000;
+    const deadline = Date.now() + 25000;
     while (Date.now() < deadline) {
       try {
         ready = await evaluate(cdp, 'window.__shotReady === true');
@@ -231,46 +234,47 @@ async function main() {
       await new Promise((r) => setTimeout(r, 100));
     }
     if (!ready) {
-      console.error(`  FAIL  ${shot.name}: window.__shotReady never became true`);
-      failed = true;
+      console.error(`  FAIL  ${shot.file}: __shotReady never appeared`);
+      bad++;
       continue;
     }
-    // Two more frames so the staged scene is fully drawn.
-    await evaluate(cdp, 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
+
+    // Let CSS transitions (title, banner, panel) finish before the shutter.
+    await evaluate(cdp, 'new Promise((r) => setTimeout(r, 900))');
+
     const { data } = await cdp.send('Page.captureScreenshot', {
       format: 'jpeg',
       quality: 92,
       captureBeyondViewport: false,
     });
     const buf = Buffer.from(data, 'base64');
-    const path = join(shotsDir, shot.name);
-    await writeFile(path, buf);
+    const target = join(shotDir, shot.file);
+    await writeFile(target, buf);
+
     const size = imageSize(buf);
-    const bytes = (await stat(path)).size;
+    const bytes = (await stat(target)).size;
     const problems = [];
-    if (!size) problems.push('not a recognised image');
-    else if (size.width !== WIDTH || size.height !== HEIGHT) problems.push(`${size.width}x${size.height} instead of ${WIDTH}x${HEIGHT}`);
-    if (bytes > MAX_BYTES) problems.push(`${bytes} bytes over the 256 KiB cap`);
+    if (!size) problems.push('unrecognised image');
+    else if (size.width !== WIDTH || size.height !== HEIGHT) problems.push(`${size.width}x${size.height}`);
+    if (bytes > LIMIT) problems.push(`${bytes} bytes over 256 KiB`);
+    if (cdp.errors.length) problems.push(`page errors: ${cdp.errors.join(' | ')}`);
+
     if (problems.length) {
-      console.error(`  FAIL  ${shot.name}: ${problems.join(', ')}`);
-      failed = true;
+      console.error(`  FAIL  ${shot.file}: ${problems.join(', ')}`);
+      bad++;
     } else {
-      console.log(`  ok    ${shot.name}  ${size.width}x${size.height}, ${(bytes / 1024).toFixed(0)} KiB — ${shot.label}`);
-    }
-    if (cdp.pageErrors.length) {
-      console.error(`  page errors during ${shot.mode}:\n        ${cdp.pageErrors.join('\n        ')}`);
-      failed = true;
+      console.log(`  ok    ${shot.file}  ${size.width}x${size.height}, ${(bytes / 1024).toFixed(0)} KiB — ${shot.note}`);
     }
   }
 
   child.kill('SIGTERM');
   server.close();
 
-  if (failed) {
+  if (bad > 0) {
     console.error('\nSCREENSHOTS INCOMPLETE');
     process.exit(1);
   }
-  const files = (await readdir(shotsDir)).filter((f) => /\.(png|jpe?g)$/i.test(f));
+  const files = (await readdir(shotDir)).filter((f) => /\.(png|jpe?g)$/i.test(f));
   console.log(`\nAll ${files.length} screenshots captured at ${WIDTH}x${HEIGHT}.`);
 }
 

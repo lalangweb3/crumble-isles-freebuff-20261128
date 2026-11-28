@@ -1,10 +1,10 @@
-/* Crumble Isles — all art is drawn in code: no fonts, images or CDN assets. */
+/* Crumble Isles — every icon, swatch and portrait here is drawn with CSS. */
 
 :root {
-  --ink: #0a0d16;
+  --ink: #090c15;
   --ink-2: #121a2a;
-  --bone: #f4ead7;
-  --bone-dim: #b9b3a4;
+  --bone: #f3ead8;
+  --bone-dim: #b7b1a2;
   --amber: #f7b955;
   --amber-hot: #ffd88a;
   --ember: #e2603a;
@@ -21,7 +21,6 @@
 
 html, body {
   margin: 0;
-  padding: 0;
   height: 100%;
   overflow: hidden;
   background: #06080f;
@@ -44,13 +43,13 @@ canvas#game {
 
 .hidden { display: none !important; }
 
-/* ---------------------------------------------------------------- HUD ---- */
+/* --------------------------------------------------------------- HUD ----- */
 
 #hud {
   position: fixed;
   inset: 0;
-  pointer-events: none;
   z-index: 5;
+  pointer-events: none;
   font-size: 13px;
   letter-spacing: 0.04em;
 }
@@ -69,9 +68,9 @@ canvas#game {
   position: relative;
   min-width: 132px;
   padding: 10px 16px 11px;
-  background: linear-gradient(180deg, rgba(18, 26, 42, 0.92), rgba(8, 11, 19, 0.9));
   border: 1px solid var(--line);
   border-radius: 12px;
+  background: linear-gradient(180deg, rgba(18, 26, 42, 0.93), rgba(8, 11, 19, 0.9));
   box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   text-align: center;
   backdrop-filter: blur(6px);
@@ -79,13 +78,13 @@ canvas#game {
 
 .stat .label {
   display: block;
+  margin-bottom: 3px;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.22em;
+  white-space: nowrap;
   color: var(--bone-dim);
   opacity: 0.78;
-  margin-bottom: 3px;
-  white-space: nowrap;
 }
 
 .stat .value {
@@ -99,13 +98,13 @@ canvas#game {
 }
 
 .stat.seeds .value b { color: var(--teal); }
-.stat .value .of { color: var(--bone-dim); font-size: 15px; opacity: 0.7; }
+.stat .value .of { font-size: 15px; color: var(--bone-dim); opacity: 0.7; }
 .stat .value .golden {
   display: inline-block;
   margin-left: 7px;
   font-size: 12px;
-  color: var(--amber-hot);
   vertical-align: 3px;
+  color: var(--amber-hot);
   text-shadow: 0 0 12px rgba(255, 200, 96, 0.75);
 }
 .stat .value .golden:empty { display: none; }
@@ -122,7 +121,7 @@ canvas#game {
   to { box-shadow: var(--shadow), 0 0 26px 2px rgba(226, 96, 58, 0.45); }
 }
 
-.stat.score .value { color: var(--gold, #f7d488); }
+.stat.score .value { color: #f7d488; }
 
 #comboBadge {
   position: absolute;
@@ -137,10 +136,10 @@ canvas#game {
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.14em;
-  opacity: 0;
-  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.2, 1.6, 0.4, 1);
-  box-shadow: 0 6px 22px rgba(226, 120, 58, 0.45);
   white-space: nowrap;
+  opacity: 0;
+  box-shadow: 0 6px 22px rgba(226, 120, 58, 0.45);
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 #comboBadge.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
 
@@ -150,8 +149,8 @@ canvas#game {
   top: 20px;
   width: 132px;
   height: 132px;
-  border-radius: 14px;
   border: 1px solid var(--line);
+  border-radius: 14px;
   background: rgba(6, 9, 16, 0.72);
   box-shadow: var(--shadow);
   image-rendering: pixelated;
@@ -162,14 +161,14 @@ canvas#game {
   left: 22px;
   top: 22px;
   padding: 7px 14px 8px 30px;
+  border: 1px solid var(--line);
   border-radius: 10px;
   background: linear-gradient(120deg, rgba(18, 26, 42, 0.92), rgba(10, 14, 24, 0.72));
-  border: 1px solid var(--line);
+  color: var(--bone);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--bone);
   box-shadow: var(--shadow);
   transition: color 300ms ease, border-color 300ms ease;
 }
@@ -198,13 +197,13 @@ canvas#game {
   left: 22px;
   top: 62px;
   font-size: 10px;
-  letter-spacing: 0.18em;
   font-weight: 600;
+  letter-spacing: 0.18em;
   color: var(--bone-dim);
   opacity: 0.78;
   transition: color 200ms ease, opacity 200ms ease;
 }
-#ringWarn b { font-family: var(--mono); color: var(--amber); font-weight: 700; }
+#ringWarn b { font-family: var(--mono); font-weight: 700; color: var(--amber); }
 #ringWarn.urgent { color: #ffb59a; opacity: 1; }
 #ringWarn.urgent b { color: #ff7f55; }
 
@@ -213,20 +212,20 @@ canvas#game {
   left: 50%;
   bottom: 130px;
   transform: translate(-50%, 10px);
+  max-width: 70vw;
   padding: 9px 20px;
+  border: 1px solid rgba(247, 185, 85, 0.35);
   border-radius: 999px;
   background: rgba(8, 11, 19, 0.88);
-  border: 1px solid rgba(247, 185, 85, 0.35);
   color: var(--amber-hot);
   font-family: var(--mono);
   font-size: 12px;
   letter-spacing: 0.06em;
-  opacity: 0;
-  transition: opacity 220ms ease, transform 220ms ease;
-  box-shadow: var(--shadow);
-  max-width: 70vw;
   text-align: center;
   white-space: nowrap;
+  opacity: 0;
+  box-shadow: var(--shadow);
+  transition: opacity 220ms ease, transform 220ms ease;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -239,9 +238,9 @@ canvas#game {
   gap: 11px;
   max-width: 380px;
   padding: 11px 16px 12px 11px;
+  border: 1px solid rgba(89, 214, 196, 0.28);
   border-radius: 14px;
   background: linear-gradient(120deg, rgba(14, 20, 32, 0.94), rgba(8, 11, 19, 0.82));
-  border: 1px solid rgba(89, 214, 196, 0.28);
   box-shadow: var(--shadow);
   animation: keeperIn 380ms cubic-bezier(0.2, 1.4, 0.4, 1);
 }
@@ -255,6 +254,7 @@ canvas#game {
   flex: 0 0 auto;
   width: 40px;
   height: 40px;
+  border: 2px solid rgba(247, 185, 85, 0.55);
   border-radius: 50%;
   background:
     radial-gradient(circle at 50% 32%, #ffeec9 0 12%, transparent 13%),
@@ -262,12 +262,10 @@ canvas#game {
     radial-gradient(circle at 64% 47%, #2a1c12 0 5%, transparent 6%),
     radial-gradient(ellipse at 50% 78%, rgba(42, 28, 18, 0.9) 0 9%, transparent 10%),
     radial-gradient(circle at 50% 48%, #f0c98d 0 46%, #c9985f 47% 62%, #7a5732 63% 100%);
-  border: 2px solid rgba(247, 185, 85, 0.55);
   box-shadow: 0 0 18px rgba(247, 185, 85, 0.28), inset 0 -4px 8px rgba(0, 0, 0, 0.35);
   overflow: hidden;
 }
 #keeper .portrait::before {
-  /* a leafy hood, drawn with clip-path so it frames the face */
   content: "";
   position: absolute;
   inset: -6px -4px auto -4px;
@@ -296,40 +294,45 @@ canvas#game {
 }
 .keeper-text b {
   font-size: 9px;
+  font-weight: 700;
   letter-spacing: 0.2em;
   color: var(--teal);
-  font-weight: 700;
 }
 #keeperLine { color: #ded6c4; }
 
 #banner {
   position: absolute;
   left: 50%;
-  top: 27%;
+  top: 21.5%;
+  width: max-content;
+  max-width: 92vw;
   transform: translate(-50%, 6px) scale(0.96);
   text-align: center;
   opacity: 0;
-  transition: opacity 260ms ease, transform 320ms cubic-bezier(0.2, 1.5, 0.4, 1);
-  pointer-events: none;
   text-shadow: 0 4px 26px rgba(0, 0, 0, 0.8);
+  transition: opacity 260ms ease, transform 320ms cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 #banner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 #banner b {
   display: block;
-  font-size: clamp(26px, 4.6vw, 46px);
+  white-space: nowrap;
+  font-size: clamp(24px, 4.4vw, 46px);
   font-weight: 900;
   letter-spacing: 0.12em;
+  line-height: 1.05;
   text-transform: uppercase;
   color: var(--amber-hot);
-  line-height: 1.05;
 }
 #banner span {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
+  display: inline-block;
+  margin-top: 10px;
+  padding: 3px 12px 4px;
+  border-radius: 999px;
+  background: rgba(8, 11, 19, 0.55);
+  font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--bone-dim);
+  color: var(--bone);
 }
 
 #crosshair {
@@ -359,20 +362,21 @@ canvas#game {
   display: flex;
   gap: 7px;
   padding: 7px;
+  border: 1px solid var(--line);
   border-radius: 14px;
   background: rgba(8, 11, 19, 0.72);
-  border: 1px solid var(--line);
   box-shadow: var(--shadow);
   backdrop-filter: blur(6px);
 }
-
 #blockBar .slot {
   position: relative;
   width: 46px;
   height: 46px;
+  padding: 0;
+  border: 1px solid rgba(244, 234, 215, 0.13);
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(244, 234, 215, 0.13);
+  cursor: pointer;
   transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
 }
 #blockBar .slot.active {
@@ -404,11 +408,11 @@ canvas#game {
   transform: translateX(-50%);
   font-size: 10px;
   letter-spacing: 0.1em;
-  color: rgba(244, 234, 215, 0.42);
   white-space: nowrap;
+  color: rgba(244, 234, 215, 0.42);
 }
 
-/* ------------------------------------------------------------- SCREENS ---- */
+/* ------------------------------------------------------------ SCREENS ---- */
 
 .screen {
   position: fixed;
@@ -418,12 +422,12 @@ canvas#game {
   align-items: center;
   justify-content: center;
   padding: 28px;
+  overflow-y: auto;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(247, 185, 85, 0.13), transparent 62%),
     radial-gradient(ellipse at 12% 100%, rgba(89, 214, 196, 0.12), transparent 55%),
     linear-gradient(180deg, rgba(4, 6, 12, 0.55), rgba(4, 6, 12, 0.8));
   backdrop-filter: blur(1.5px);
-  overflow-y: auto;
 }
 
 #title .title-inner {
@@ -448,17 +452,17 @@ canvas#game {
 #title h1 {
   margin: 0;
   font-size: clamp(46px, 11vw, 104px);
-  line-height: 0.86;
   font-weight: 900;
+  line-height: 0.86;
   letter-spacing: -0.02em;
   color: var(--bone);
   text-shadow: 0 10px 44px rgba(0, 0, 0, 0.7);
 }
 #title h1 span {
   display: block;
+  margin-top: 6px;
   font-size: 0.62em;
   letter-spacing: 0.3em;
-  margin-top: 6px;
   background: linear-gradient(92deg, var(--amber-hot), var(--ember) 55%, var(--violet));
   -webkit-background-clip: text;
   background-clip: text;
@@ -487,8 +491,8 @@ button {
   appearance: none;
   margin-top: 22px;
   padding: 13px 30px;
-  border-radius: 999px;
   border: 1px solid rgba(255, 216, 138, 0.5);
+  border-radius: 999px;
   background: linear-gradient(180deg, #ffce7a, #e59a3c);
   color: #2a1706;
   font-family: var(--ui);
@@ -506,11 +510,11 @@ button:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
 
 button.ghost {
   margin-top: 10px;
-  background: rgba(255, 255, 255, 0.05);
   border-color: rgba(244, 234, 215, 0.22);
+  background: rgba(255, 255, 255, 0.05);
   color: #ddd5c4;
-  box-shadow: none;
   font-size: 11px;
+  box-shadow: none;
 }
 
 .controls-grid {
@@ -518,17 +522,17 @@ button.ghost {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px 12px;
-  margin: 30px auto 0;
   max-width: 620px;
+  margin: 30px auto 0;
 }
 .controls-grid div {
   display: flex;
   align-items: center;
   gap: 5px;
   padding: 6px 11px;
+  border: 1px solid rgba(244, 234, 215, 0.1);
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(244, 234, 215, 0.1);
   font-size: 11px;
   color: #b4ac9c;
 }
@@ -536,14 +540,14 @@ kbd {
   display: inline-block;
   min-width: 20px;
   padding: 2px 6px;
-  border-radius: 5px;
-  background: rgba(244, 234, 215, 0.1);
   border: 1px solid rgba(244, 234, 215, 0.2);
   border-bottom-width: 2px;
+  border-radius: 5px;
+  background: rgba(244, 234, 215, 0.1);
+  color: var(--bone);
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 700;
-  color: var(--bone);
   text-align: center;
 }
 
@@ -553,9 +557,9 @@ kbd {
   position: relative;
   width: min(560px, 100%);
   padding: 34px 34px 30px;
+  border: 1px solid rgba(244, 234, 215, 0.14);
   border-radius: 20px;
   background: linear-gradient(165deg, rgba(19, 26, 41, 0.96), rgba(8, 11, 18, 0.97));
-  border: 1px solid rgba(244, 234, 215, 0.14);
   box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   text-align: center;
   animation: riseIn 380ms cubic-bezier(0.2, 1, 0.3, 1);
@@ -574,8 +578,8 @@ kbd {
   margin: 0 0 8px;
   font-size: clamp(26px, 4vw, 36px);
   font-weight: 900;
-  letter-spacing: 0.06em;
   line-height: 1.1;
+  letter-spacing: 0.06em;
   color: var(--bone);
 }
 .panel p {
@@ -599,34 +603,34 @@ kbd {
 .rank-line {
   margin: 20px 0 4px;
   padding: 14px 16px;
+  border: 1px solid rgba(247, 185, 85, 0.32);
   border-radius: 14px;
   background: linear-gradient(120deg, rgba(247, 185, 85, 0.14), rgba(154, 134, 245, 0.12));
-  border: 1px solid rgba(247, 185, 85, 0.32);
 }
 #endRank {
   font-family: var(--mono);
   font-size: 17px;
   font-weight: 800;
   letter-spacing: 0.12em;
-  color: var(--amber-hot);
   text-transform: uppercase;
+  color: var(--amber-hot);
 }
 
 .rank-note {
   margin: 6px 0 0;
   font-size: 11.5px;
-  color: var(--bone-dim);
   letter-spacing: 0.03em;
+  color: var(--bone-dim);
 }
 
 .scoreboard {
-  margin: 20px 0 0;
   display: grid;
   gap: 1px;
-  border-radius: 12px;
+  margin: 20px 0 0;
   overflow: hidden;
-  background: rgba(244, 234, 215, 0.08);
   border: 1px solid rgba(244, 234, 215, 0.1);
+  border-radius: 12px;
+  background: rgba(244, 234, 215, 0.08);
 }
 .scoreboard div {
   display: flex;
@@ -651,16 +655,16 @@ kbd {
   margin: 18px 0 0 !important;
   padding: 13px 16px;
   border-left: 2px solid rgba(89, 214, 196, 0.5);
-  background: rgba(89, 214, 196, 0.06);
   border-radius: 0 10px 10px 0;
+  background: rgba(89, 214, 196, 0.06);
   text-align: left;
   font-size: 12.5px !important;
+  font-style: italic;
   line-height: 1.65 !important;
   color: #cfd9d2 !important;
-  font-style: italic;
 }
 
-/* ------------------------------------------------------- SMALL SCREENS ---- */
+/* ------------------------------------------------------ SMALL SCREENS ---- */
 
 @media (max-width: 760px) {
   .hud-top { top: 10px; gap: 6px; }
@@ -669,7 +673,7 @@ kbd {
   .stat.time { min-width: 120px; }
   .stat.time .value { font-size: 16px; }
   #minimap { width: 92px; height: 92px; right: 10px; top: 10px; }
-  #biomeTag { left: 10px; top: 10px; font-size: 9px; padding: 5px 10px 6px 24px; }
+  #biomeTag { left: 10px; top: 10px; padding: 5px 10px 6px 24px; font-size: 9px; }
   #ringWarn { left: 10px; top: 44px; font-size: 8px; }
   #keeper { left: 10px; bottom: 104px; max-width: 64vw; }
   #hint { display: none; }
