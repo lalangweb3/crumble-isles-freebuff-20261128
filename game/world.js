@@ -1,5 +1,5 @@
-// Crumble Isles — terrain, rules and scoring.
-// This module touches no DOM: the game and the Node checks both import it.
+// Crumble Isles — island generation, crumble rules and scoring.
+// No DOM in here: both the browser game and the Node checks import this module.
 
 export const WORLD_SEED = 20261128;
 export const ISLAND_RADIUS = 24;
@@ -10,7 +10,7 @@ export const SECONDS_PER_RING = ROUND_SECONDS / RING_COUNT;
 export const SEED_COUNT = 8;
 export const FALL_Y = -10;
 
-// Block ids. The palette blocks can be placed; everything can be broken.
+// Block ids. The six palette blocks can be placed; anything solid can be broken.
 export const AIR = 0;
 export const TURF = 1;
 export const LOAM = 2;
@@ -43,7 +43,7 @@ export const BLOCK_NAMES = {
   [SHROOM_CAP]: 'Shroom Cap',
 };
 
-// Six ring-shaped biomes and the glade at the centre.
+// Six wedge biomes around the island plus the glade at its centre.
 export const BIOMES = [
   { id: 'verdant-meadow', name: 'Verdant Meadow', top: TURF, soil: LOAM },
   { id: 'ember-grove', name: 'Ember Grove', top: CINDER, soil: SLATE },
@@ -66,7 +66,7 @@ const SY = MAX_Y + 1;
 export const DIMS = { MIN_X, MAX_X, MIN_Z, MAX_Z, MAX_Y, SX, SZ, SY };
 
 // ---------------------------------------------------------------------------
-// Deterministic noise
+// Noise. Everything below is seeded and integer-stable on purpose.
 // ---------------------------------------------------------------------------
 
 export function mulberry32(seed) {
@@ -124,7 +124,7 @@ function fbm(x, z, seed, octaves = 3) {
 }
 
 // ---------------------------------------------------------------------------
-// Storage helpers
+// Voxel storage
 // ---------------------------------------------------------------------------
 
 export function columnIndex(x, z) {
@@ -189,7 +189,7 @@ function heightFor(x, z, distance, seed) {
 }
 
 // ---------------------------------------------------------------------------
-// Island generation
+// Generation
 // ---------------------------------------------------------------------------
 
 export function createWorld(seed = WORLD_SEED) {
@@ -206,7 +206,7 @@ export function createWorld(seed = WORLD_SEED) {
     crumbledColumns: 0,
   };
 
-  // 1. Solid columns, surface heights and the biome sector map.
+  // 1. Columns, surface heights and the biome wedge map.
   for (let z = MIN_Z; z <= MAX_Z; z++) {
     for (let x = MIN_X; x <= MAX_X; x++) {
       const d = Math.hypot(x, z);
@@ -251,7 +251,7 @@ export function createWorld(seed = WORLD_SEED) {
     }
   };
 
-  // 2. Decorations. Each column owns its random stream, so loop order is irrelevant.
+  // 2. Decoration. Each column rolls its own stream, so scan order never matters.
   for (let z = MIN_Z; z <= MAX_Z; z++) {
     for (let x = MIN_X; x <= MAX_X; x++) {
       const ci = columnIndex(x, z);
@@ -294,7 +294,7 @@ export function createWorld(seed = WORLD_SEED) {
     }
   }
 
-  // 3. Beacon Tree: a timber spire in the glade, crowned in glowcrystal.
+  // 3. Beacon Tree: timber spire in the glade, crowned and ringed with glowcrystal.
   const baseY = world.terrain[columnIndex(0, 0)];
   for (let i = 1; i <= 8; i++) setBlock(world, 0, baseY + i, 0, TIMBER);
   blob(0, baseY + 9, 0, FROND, 3);
@@ -306,7 +306,7 @@ export function createWorld(seed = WORLD_SEED) {
   }
   world.beacon = { x: 0, y: baseY, z: 0, topY: baseY + 12, grown: false };
 
-  // 4. Eight Sky Seeds: one per biome, plus two extras, all well inside the rim.
+  // 4. Eight Sky Seeds: one per biome plus two extras, all inside the rim.
   const rng = mulberry32((seed ^ 0x7ac3) >>> 0);
   const spots = [];
   for (let i = 0; i < BIOMES.length; i++) {
@@ -334,7 +334,7 @@ export function findSpawn(world) {
 }
 
 // ---------------------------------------------------------------------------
-// Breaking and building
+// Editing the island
 // ---------------------------------------------------------------------------
 
 export function breakBlock(world, x, y, z) {
@@ -420,7 +420,7 @@ export function remainingBlocks(world) {
 }
 
 // ---------------------------------------------------------------------------
-// Seeds, score and run states
+// Seeds, scoring and run states
 // ---------------------------------------------------------------------------
 
 export function seedsCollected(world) {
@@ -562,7 +562,7 @@ export function gameStatus(world, playerY, elapsedSeconds) {
 }
 
 // ---------------------------------------------------------------------------
-// Voxel raycast (aim, break and place)
+// Voxel raycast, used for aiming, breaking and placing
 // ---------------------------------------------------------------------------
 
 export function raycastBlock(world, origin, dir, maxDistance = 6) {

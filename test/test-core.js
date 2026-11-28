@@ -1,5 +1,5 @@
 // Crumble Isles — headless world checks.
-// Pure Node, no DOM, no dependencies. Run: node test/test-core.js
+// Plain Node, no DOM and no dependencies. Run with: node test/test-core.js
 
 import assert from 'node:assert/strict';
 import {
@@ -79,7 +79,7 @@ function solidInColumn(world, x, z) {
 const started = Date.now();
 const world = createWorld();
 
-// ------------------------------------------------------------ generation ----
+// ------------------------------------------------------------- generation --
 
 check('the fixed seed always builds the same island', () => {
   const a = createWorld(WORLD_SEED);
@@ -181,7 +181,7 @@ check('spawn is open air on solid ground near the beacon', () => {
   assert.equal(getBlock(world, Math.floor(spawn.x), Math.floor(spawn.y), Math.floor(spawn.z)), AIR);
 });
 
-// ---------------------------------------------------------- break / place ----
+// ------------------------------------------------------------ break/place --
 
 check('break and place round-trip a single block', () => {
   const w = createWorld();
@@ -206,7 +206,7 @@ check('illegal breaks and builds are refused', () => {
   assert.ok(PALETTE.includes(SLATE));
 });
 
-// -------------------------------------------------------------- crumbling ----
+// -------------------------------------------------------------- crumbling --
 
 check('rings run from the rim inward to the protected core', () => {
   assert.equal(ringOf(0, 0), -1);
@@ -282,7 +282,7 @@ check('at the five minute mark only the beacon core remains', () => {
   assert.equal(isBeaconOverrun(w, 299), false);
 });
 
-// ----------------------------------------------------------------- score ----
+// ------------------------------------------------------------------ score --
 
 check('a seed is collected once and only up close', () => {
   const w = createWorld();
@@ -377,7 +377,7 @@ check('the beacon blooms once and grows upward', () => {
   assert.equal(growBeacon(w), 0, 'beacon grew twice');
 });
 
-// ---------------------------------------------------------------- raycast ----
+// ---------------------------------------------------------------- raycast --
 
 check('raycast finds the surface directly below the player', () => {
   const hit = raycastBlock(world, { x: 4.5, y: 30, z: 4.5 }, { x: 0, y: -1, z: 0 }, 40);
@@ -400,7 +400,7 @@ check('column helpers agree with the block data', () => {
   assert.ok(surfaceHeight(w, 8, 8) <= h);
 });
 
-// ---------------------------------------------------------------- report ----
+// ----------------------------------------------------------------- report --
 
 const ms = Date.now() - started;
 const passed = results.length - failed;

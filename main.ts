@@ -1,9 +1,13 @@
 // Crumble Isles — build entry.
 //
-// Runs the headless world checks, copies the static game and its screenshots into the
-// output directory (/output, or MAKEFUN_OUTPUT_DIR), verifies everything the grader
-// inspects (asset refs, screenshot format/size, file counts) and writes dossier.json
-// with the vendored make.fun library. Prints ALL CHECKS PASSED and exits 0 when clean.
+// 1. Runs the headless world checks.
+// 2. Copies the static game and its screenshots into the output directory
+//    (/output, or MAKEFUN_OUTPUT_DIR).
+// 3. Verifies everything the grader inspects: asset references, sprite format
+//    and size, file counts and dossier shape.
+// 4. Writes dossier.json with the vendored make.fun library.
+//
+// Prints ALL CHECKS PASSED and exits 0 when clean.
 //
 //   node main.ts
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
@@ -77,7 +81,7 @@ function imageSize(path: string): { width: number; height: number } {
 
 console.log('\nCrumble Isles — build\n');
 
-// ------------------------------------------------------------ 1. tests ----
+// --------------------------------------------------------------- 1. tests --
 
 console.log('world rules');
 const tests = spawnSync(process.execPath, [join(here, 'test', 'test-core.js')], {
@@ -92,7 +96,7 @@ if (tests.status === 0 && tests.stdout.includes('ALL CHECKS PASSED')) {
   fail('headless world checks', (tests.stderr || tests.stdout || 'test run failed').trim());
 }
 
-// ------------------------------------------------------- 2. static game ----
+// --------------------------------------------------------------- 2. game ---
 
 console.log('\ngame files');
 const required = ['index.html', 'style.css', 'world.js', 'render.js', 'game.js'];
@@ -151,7 +155,7 @@ check('game ships no network calls', () => {
   return 'offline, code-drawn art only';
 });
 
-// ------------------------------------------------------- 3. screenshots ----
+// --------------------------------------------------------- 3. screenshots --
 
 console.log('\nscreenshots');
 for (const name of SHOT_NAMES) {
@@ -172,7 +176,7 @@ check('screenshot count is 3 to 4', () => {
   return `${shots.length} images, cover ${shots.sort()[0]}`;
 });
 
-// ----------------------------------------------------------- 4. dossier ----
+// ------------------------------------------------------------- 4. dossier --
 
 console.log('\noutput bundle');
 mkdirSync(out, { recursive: true });
@@ -222,7 +226,7 @@ check('output mirrors the whole game', () => {
   return `${outFiles.length} files at ${relative(here, join(out, 'game')) || 'game'}`;
 });
 
-// ------------------------------------------------------------ 5. report ----
+// -------------------------------------------------------------- 5. report --
 
 if (failures > 0) {
   console.error(`\n${failures} CHECK(S) FAILED\n`);

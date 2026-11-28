@@ -12,12 +12,14 @@ Bounty page: [make.fun/bounty/make-minecraft-01](https://make.fun/bounty/make-mi
 
 ## Play
 
+Serve the folder and open the game page; any static server will do.
+
 ```bash
 python3 -m http.server 8080
 # open http://localhost:8080/game/
 ```
 
-A desktop browser with pointer lock is required for mouse look.
+Mouse look needs a desktop browser that grants pointer lock.
 
 | Input | Action |
 | --- | --- |
@@ -31,17 +33,17 @@ A desktop browser with pointer lock is required for mouse look.
 | Esc / P | Pause |
 | R | Restart (from pause or the end screen) |
 
-The island starts with a safe core of radius 2 around the Beacon Tree. One ring crumbles every 300/21 ≈ 14.29 seconds, all 21 rings by the five-minute mark, so the playable disc shrinks from 24 blocks to 3. Standing past the current edge means falling into the sky.
+The Beacon Tree keeps a protected core of radius 2. Everything outside it is on a schedule: one ring every 300/21 ≈ 14.29 seconds, so all 21 rings have fallen by the five-minute mark and the playable disc has gone from 24 blocks of radius down to 3. Step past the current edge and you are falling into the sky.
 
 ## Rules
 
 - **8 Sky Seeds**, one per biome plus two extras, each worth 1000 points.
 - **Score** = seeds × 1000 + whole seconds left × 10, plus **combo** and **Golden Seed** bonuses.
-- **Combo**: seeds collected within 18 seconds of each other chain; each link past the first adds 500 (a ×3 chain is +1000).
-- **Meteor showers** at 1:35 and 3:25 drop a **Golden Seed** worth +2000 — never required to win.
-- **The Great Crumble** begins with 60 seconds left: the sky turns, the next ring erodes visibly, and the keeper stops joking.
-- **Ranks**: D Sky Wanderer → C → B Seed Seeker → B+ Rim Rider → A- Last Light → A Sky Gardener → S Beacon Warden, with a short ending story for each way the run ends.
-- Win by gathering every seed (the beacon blooms); lose by falling, by the crumble reaching the beacon, or by running out of time.
+- **Combo**: seeds taken less than 18 seconds apart chain, and every link after the first adds 500 (three in a row is +1000).
+- **Meteor showers** at 1:35 and 3:25 bring a **Golden Seed** worth +2000; it is never needed to win.
+- **The Great Crumble** starts with a minute left: the sky darkens, the nearest ring erodes in front of you, and Sprig drops the jokes.
+- **Ranks** run D Sky Wanderer, C, B Seed Seeker, B+ Rim Rider, A- Last Light, A Sky Gardener, S Beacon Warden, and every way a run can end gets its own short story.
+- Gather every seed to wake the beacon; fall, let the crumble reach the beacon, or let the clock expire and the isles take you instead.
 
 ## Build and verify
 
@@ -51,7 +53,7 @@ node main.ts                     # runs the checks, builds /output, writes dossi
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # same, without /output
 ```
 
-`main.ts` copies `game/` and `screenshots/` into the output directory and writes `dossier.json` with the vendored make.fun library. It also enforces the grader's limits: ≤ 4 screenshots at ≤ 256 KiB and 960×540, ≤ 993 files and 48 MiB under `game/`, no external asset references, no network calls.
+The build entry runs the headless checks, copies `game/` and `screenshots/` into the output directory, and writes `dossier.json` through the vendored make.fun library. Along the way it enforces the submission limits: at most 4 screenshots of 960×540 and 256 KiB each, at most 993 files and 48 MiB under `game/`, no asset references leaving the folder, and no network calls.
 
 ## Screenshots
 
@@ -59,7 +61,7 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # same, without /output
 node scripts/shot.js
 ```
 
-Starts a local static server, drives the Playwright headless Chrome shell over the DevTools protocol, waits for the game's `window.__shotReady` flag in each staged scene (`?mode=title|play|edge|win`) and writes `screenshots/01-title.jpg` … `04-win.jpg` at 960×540. Set `CHROME_BIN` if the browser lives somewhere else.
+The script serves the repo locally, starts the Playwright headless Chrome shell, drives it over the DevTools protocol and waits for `window.__shotReady` in each staged scene (`?mode=title|play|edge|win`) before writing `screenshots/01-title.jpg` through `04-win.jpg`. Point `CHROME_BIN` at a browser if it is installed elsewhere.
 
 ## Layout
 

@@ -1,4 +1,4 @@
-/* Crumble Isles — every icon, swatch and portrait here is drawn with CSS. */
+/* Crumble Isles — the HUD, screens and every icon are painted with CSS alone. */
 
 :root {
   --ink: #090c15;
@@ -19,7 +19,8 @@
 
 * { box-sizing: border-box; }
 
-html, body {
+html,
+body {
   margin: 0;
   height: 100%;
   overflow: hidden;
@@ -43,7 +44,7 @@ canvas#game {
 
 .hidden { display: none !important; }
 
-/* --------------------------------------------------------------- HUD ----- */
+/* ============================================================ HUD ======= */
 
 #hud {
   position: fixed;
@@ -64,6 +65,7 @@ canvas#game {
   gap: 10px;
 }
 
+/* Stat cards: seeds, edge timer, score. */
 .stat {
   position: relative;
   min-width: 132px;
@@ -99,6 +101,7 @@ canvas#game {
 
 .stat.seeds .value b { color: var(--teal); }
 .stat .value .of { font-size: 15px; color: var(--bone-dim); opacity: 0.7; }
+
 .stat .value .golden {
   display: inline-block;
   margin-left: 7px;
@@ -111,11 +114,14 @@ canvas#game {
 
 .stat.time { min-width: 168px; }
 .stat.time .value { font-size: 22px; color: var(--amber); }
+
+/* The timer card breathes red once the rim is close. */
 .stat.time.danger {
   border-color: rgba(226, 96, 58, 0.7);
   animation: dangerPulse 0.9s ease-in-out infinite alternate;
 }
 .stat.time.danger .value { color: #ff8a62; }
+
 @keyframes dangerPulse {
   from { box-shadow: var(--shadow), 0 0 0 0 rgba(226, 96, 58, 0); }
   to { box-shadow: var(--shadow), 0 0 26px 2px rgba(226, 96, 58, 0.45); }
@@ -187,6 +193,7 @@ canvas#game {
 }
 #biomeTag.great { color: #ffb18a; border-color: rgba(226, 96, 58, 0.55); }
 #biomeTag.great::before { background: var(--ember); }
+
 @keyframes dotPulse {
   0%, 100% { opacity: 0.45; transform: scale(0.85); }
   50% { opacity: 1; transform: scale(1.1); }
@@ -244,11 +251,13 @@ canvas#game {
   box-shadow: var(--shadow);
   animation: keeperIn 380ms cubic-bezier(0.2, 1.4, 0.4, 1);
 }
+
 @keyframes keeperIn {
   from { opacity: 0; transform: translateY(10px) scale(0.97); }
   to { opacity: 1; transform: none; }
 }
 
+/* Sprig's face: layered radial gradients, moss on top, no image files. */
 #keeper .portrait {
   position: relative;
   flex: 0 0 auto;
@@ -412,7 +421,7 @@ canvas#game {
   color: rgba(244, 234, 215, 0.42);
 }
 
-/* ------------------------------------------------------------ SCREENS ---- */
+/* ========================================================= SCREENS ====== */
 
 .screen {
   position: fixed;
@@ -435,6 +444,7 @@ canvas#game {
   text-align: center;
   animation: riseIn 700ms cubic-bezier(0.2, 1, 0.3, 1);
 }
+
 @keyframes riseIn {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: none; }
@@ -551,7 +561,7 @@ kbd {
   text-align: center;
 }
 
-/* --------------------------------------------------------- PANEL / END ---- */
+/* ==================================================== PANEL / END ======= */
 
 .panel {
   position: relative;
@@ -664,7 +674,7 @@ kbd {
   color: #cfd9d2 !important;
 }
 
-/* ------------------------------------------------------ SMALL SCREENS ---- */
+/* ================================================ SMALL SCREENS ======== */
 
 @media (max-width: 760px) {
   .hud-top { top: 10px; gap: 6px; }

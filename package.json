@@ -1,8 +1,8 @@
 {
-  "name": "crumble-isles",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "license": "MIT",
-  "description": "Crumble Isles - a floating voxel island that crumbles inward as you gather sky seeds"
+    "name": "crumble-isles",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "license": "MIT",
+    "description": "Crumble Isles - a floating voxel island that crumbles inward as you gather sky seeds"
 }

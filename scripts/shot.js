@@ -2,8 +2,8 @@
 //
 //   node scripts/shot.js
 //
-// Serves the repository on a local port, launches the headless Chrome shell,
-// waits for each staged scene to report window.__shotReady, then saves a JPEG.
+// Serves the repository on a loopback port, starts headless Chrome, waits for
+// each staged scene to set window.__shotReady, then writes a JPEG.
 
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -37,6 +37,7 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
+// Prefer CHROME_BIN, otherwise reuse the Playwright headless shell if present.
 function chromePath() {
   if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
   const cache = join(process.env.HOME ?? '', '.cache', 'ms-playwright');
@@ -71,6 +72,7 @@ function staticServer() {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
+// Just enough of the DevTools protocol: request/response plus page errors.
 class Devtools {
   constructor(socket) {
     this.socket = socket;
@@ -239,7 +241,7 @@ async function main() {
       continue;
     }
 
-    // Let CSS transitions (title, banner, panel) finish before the shutter.
+    // Give CSS transitions on the title, banner and panel time to settle.
     await evaluate(cdp, 'new Promise((r) => setTimeout(r, 900))');
 
     const { data } = await cdp.send('Page.captureScreenshot', {

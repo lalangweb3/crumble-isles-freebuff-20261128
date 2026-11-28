@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A first-person voxel island that eats itself: gather eight sky seeds and wake the beacon before the rim arrives.">
-<title>Crumble Isles</title>
-<link rel="stylesheet" href="./style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A first-person voxel island that eats itself: gather eight sky seeds and wake the beacon before the rim arrives.">
+  <title>Crumble Isles</title>
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+<!-- The world is a single 2D canvas: voxels, sky, particles and minimap are all painted in code. -->
 <canvas id="game" aria-label="Crumble Isles: a floating voxel island that crumbles inward while you gather eight sky seeds and wake the beacon tree"></canvas>
 
 <div id="hud" class="hidden">
@@ -50,6 +51,7 @@
   <div id="hint">WASD move &middot; Mouse look &middot; Space jump &middot; Shift sprint &middot; LMB break &middot; RMB place &middot; 1-6 / wheel pick &middot; Esc pause</div>
 </div>
 
+<!-- Title: the island is rendered live behind this veil, so the first click steps through glass. -->
 <section id="title" class="screen">
   <div class="title-inner">
     <p class="kicker">A floating voxel sandbox &middot; 300 seconds</p>
@@ -80,6 +82,7 @@
   </div>
 </section>
 
+<!-- End screen: rank, seed tally, seconds left, score, and the ending that earned it. -->
 <section id="end" class="screen hidden">
   <div class="panel end-panel">
     <p class="kicker" id="endKicker">THE BEACON WAKES</p>

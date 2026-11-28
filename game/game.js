@@ -1,5 +1,5 @@
-// Crumble Isles — loop, input, physics, events, HUD and screens.
-// World rules live in world.js; this file only drives them and the DOM.
+// Crumble Isles — main loop, input, physics, events, HUD and screens.
+// The rules live in world.js; this module only drives them and touches the DOM.
 
 import * as W from './world.js';
 import { createRenderer } from './render.js';
@@ -40,6 +40,7 @@ const el = {
   endStory: document.getElementById('endStory'),
 };
 
+// The screenshot script drives the game through these staged scenes.
 const query = new URLSearchParams(location.search);
 const shotMode = query.get('mode');
 const isShot = ['title', 'play', 'edge', 'win'].includes(shotMode);
@@ -120,7 +121,7 @@ let locked = false;
 let audio = null;
 
 // ---------------------------------------------------------------------------
-// Synthesized sound
+// Sound: short WebAudio blips, quietly skipped in screenshot mode
 // ---------------------------------------------------------------------------
 
 function ensureAudio() {
@@ -149,7 +150,7 @@ function blip(freq, duration, type = 'sine', volume = 0.05, slide = 0) {
     osc.start(t);
     osc.stop(t + duration + 0.02);
   } catch {
-    /* silence is acceptable */
+    /* a silent game is still a working game */
   }
 }
 
@@ -182,7 +183,7 @@ const sfx = {
 };
 
 // ---------------------------------------------------------------------------
-// Setup and UI helpers
+// Setup and small UI helpers
 // ---------------------------------------------------------------------------
 
 function makePlayer(world) {
@@ -276,7 +277,7 @@ function updateBlockBar() {
 }
 
 // ---------------------------------------------------------------------------
-// Movement
+// Movement and collision
 // ---------------------------------------------------------------------------
 
 function collides(world, x, y, z) {
@@ -355,7 +356,7 @@ function updatePlayer(dt) {
 }
 
 // ---------------------------------------------------------------------------
-// Scoring and pickups
+// Score, seeds and meteors
 // ---------------------------------------------------------------------------
 
 function seedCount() {
@@ -431,6 +432,7 @@ function startShower() {
   keeperSay('Meteors again. One carries gold — chase it if you can spare the time.', 8);
 }
 
+// During the Great Crumble the rim keeps chipping away between whole rings.
 function erodeNextRing(dt) {
   state.erodeAt -= dt;
   if (state.erodeAt > 0) return;
@@ -493,7 +495,7 @@ function updateEvents(dt) {
 }
 
 // ---------------------------------------------------------------------------
-// Aim, break, place
+// Aiming, breaking and building
 // ---------------------------------------------------------------------------
 
 function updateAim() {
@@ -548,7 +550,7 @@ function placeAim() {
 }
 
 // ---------------------------------------------------------------------------
-// Screens and transitions
+// Screens
 // ---------------------------------------------------------------------------
 
 function requestLock() {
@@ -557,7 +559,7 @@ function requestLock() {
     const request = canvas.requestPointerLock();
     if (request && typeof request.catch === 'function') request.catch(() => {});
   } catch {
-    /* keyboard play still works */
+    /* keyboard play still works if the browser refuses the lock */
   }
 }
 
@@ -657,7 +659,7 @@ function checkEnd() {
 }
 
 // ---------------------------------------------------------------------------
-// Frame update and HUD
+// Per-frame update and HUD refresh
 // ---------------------------------------------------------------------------
 
 function update(dt) {
@@ -702,6 +704,7 @@ function updateHud() {
 
 function frameCamera() {
   const p = state.player;
+  // Title and end screens orbit the island; play uses the player's eyes.
   if (state.mode === 'title' || state.mode === 'win' || state.mode === 'lose') {
     const title = state.mode === 'title';
     const angle = title ? 0.85 + (isShot ? 0 : Math.sin(performance.now() * 0.00012) * 0.5) : 2.3;

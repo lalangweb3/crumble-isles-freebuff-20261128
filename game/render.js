@@ -1,6 +1,7 @@
-// Crumble Isles — software voxel renderer.
-// Cube faces are projected, depth-sorted and painted onto a 2D canvas.
-// Sky, clouds, seeds, keeper, debris, meteors and the minimap are code-drawn too.
+// Crumble Isles — software renderer.
+// Each voxel face is transformed, clipped, depth-sorted and filled on a single
+// 2D canvas. Sky, clouds, glow sprites, debris, meteors and the minimap are
+// drawn in code as well; nothing is loaded from disk.
 
 import {
   AIR,
@@ -39,7 +40,7 @@ const COLORS = {
   [SHROOM_CAP]: { top: [210, 84, 74], side: [178, 62, 60] },
 };
 
-// Face order: top, bottom, +x, -x, +z, -z.
+// Face table in the order top, bottom, +x, -x, +z, -z.
 const FACES = [
   { n: [0, 1, 0], light: 1.0, corners: [[-0.5, 0.5, -0.5], [0.5, 0.5, -0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5]] },
   { n: [0, -1, 0], light: 0.52, corners: [[-0.5, -0.5, -0.5], [-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, -0.5, -0.5]] },
@@ -67,6 +68,7 @@ function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+// Pre-rendered radial glow, reused for seeds, the keeper's lantern and meteors.
 function sprite(size, inner, outer) {
   const c = document.createElement('canvas');
   c.width = size;
@@ -81,6 +83,7 @@ function sprite(size, inner, outer) {
   return c;
 }
 
+// One gradient per biome, plus index 6 for the glade sky.
 const SKY = [
   [[84, 148, 190], [150, 204, 224], [220, 238, 234], [236, 246, 232]],
   [[120, 72, 94], [198, 122, 94], [246, 210, 170], [251, 232, 196]],
@@ -121,6 +124,7 @@ export function createRenderer(canvas, minimap) {
     }
   }
 
+  // Shade a face once per (block, face, fog) combination, then reuse the string.
   function colorOf(id, face, fog) {
     const key = (id << 8) | (face << 4) | fog;
     const cached = colorCache.get(key);
@@ -217,6 +221,7 @@ export function createRenderer(canvas, minimap) {
     return { x: W / 2 + (rx / rz) * focal, y: H / 2 - (ry / rz) * focal, z: rz };
   }
 
+  // Clip a camera-space polygon against the near plane, then flatten to screen.
   function clipAndProject(poly, focal, camera, out) {
     let src = poly;
     if (src.some((p) => p.z < NEAR)) {
@@ -268,6 +273,7 @@ export function createRenderer(canvas, minimap) {
     meteors.push({ tx, ty, tz, t: 0, dur: 1.5, sx: tx + 16, sy: ty + 52, sz: tz - 12 });
   }
 
+  // Sprig, the rim-keeper: cloak, head, leaf hat and lantern, all vector shapes.
   function drawKeeper(sx, sy, size, time) {
     const bob = Math.sin(time * 2.1) * size * 0.015;
     const h = size * 0.9;
@@ -313,6 +319,7 @@ export function createRenderer(canvas, minimap) {
     ctx.strokeRect(sx + w * 0.42, sy + h * 0.04 + bob, w * 0.13, h * 0.1);
   }
 
+  // First-person block, drawn as a fixed isometric cube in the corner.
   function drawHeld(id) {
     const s = Math.max(46, Math.min(78, H * 0.13));
     const cx = W - s * 1.7;
@@ -419,7 +426,7 @@ export function createRenderer(canvas, minimap) {
     drawSky(frame, Math.min(frame.dtRaw ?? 0.016, 0.05));
     drawAtmosphere(frame);
 
-    // Camera basis, used for both culling and projecting.
+    // Camera basis, reused for culling and for every projection this frame.
     const cosY = Math.cos(cam.yaw);
     const sinY = Math.sin(cam.yaw);
     const cosP = Math.cos(cam.pitch);
@@ -437,7 +444,7 @@ export function createRenderer(canvas, minimap) {
       return { x: rx, y: dy * cosP - fz * sinP, z: dy * sinP + fz * cosP };
     };
 
-    // Beacon beam sits behind the island geometry.
+    // Beacon beam, behind all island geometry.
     const beacon = world.beacon;
     if (beacon.grown) {
       const pulse = 0.45 + Math.sin(performance.now() / 240) * 0.15;
@@ -464,7 +471,7 @@ export function createRenderer(canvas, minimap) {
     const blockList = world.blocks;
     const farSq = FAR * FAR;
 
-    // Collect visible, front-facing cube faces.
+    // 1. Collect every front-facing, exposed cube face inside the fog radius.
     for (let y = 0; y <= MAX_Y; y++) {
       for (let z = MIN_Z; z <= MAX_Z; z++) {
         const row = (y * SZ + (z - MIN_Z)) * SX;
@@ -490,10 +497,7 @@ export function createRenderer(canvas, minimap) {
             const poly = [];
             for (let k = 0; k < 4; k++) {
               const corner = face.corners[k];
-              const wx = bx + corner[0];
-              const wy = by + corner[1];
-              const wz = bz + corner[2];
-              poly.push(toCam(wx, wy, wz));
+              poly.push(toCam(bx + corner[0], by + corner[1], bz + corner[2]));
             }
             const pts = [];
             if (!clipAndProject(poly, focal, cam, pts)) continue;
@@ -519,7 +523,7 @@ export function createRenderer(canvas, minimap) {
       }
     }
 
-    // Sky Seeds.
+    // 2. Seeds, golden seeds and the keeper, all as billboards.
     for (const seed of world.seeds) {
       if (seed.collected) continue;
       const p = toCam(seed.x + 0.5, seed.y + 0.5, seed.z + 0.5);
@@ -554,7 +558,7 @@ export function createRenderer(canvas, minimap) {
       }
     }
 
-    // Crumble debris.
+    // 3. Crumble debris: integrate, then queue in camera depth.
     for (let i = dust.length - 1; i >= 0; i--) {
       const p = dust[i];
       p.life -= dt;
@@ -630,7 +634,7 @@ export function createRenderer(canvas, minimap) {
     ctx.globalAlpha = 1;
     facesDrawn = items.length;
 
-    // Meteor streaks and their landing sparks.
+    // 4. Meteor trails, then a spark burst where they land.
     const proj = (px, py, pz) => {
       const p = toCam(px, py, pz);
       if (p.z <= NEAR) return null;
@@ -679,7 +683,7 @@ export function createRenderer(canvas, minimap) {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Aim cage around the block under the crosshair.
+    // 5. Wireframe cage around the block under the crosshair.
     if (frame.aim) {
       const a = frame.aim;
       const corners = [];

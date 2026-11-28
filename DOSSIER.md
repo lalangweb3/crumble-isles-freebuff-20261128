@@ -10,7 +10,7 @@ The twist is legible from the first frame: you can *see* the sky through the isl
 
 ## The island
 
-One hand-built island, generated deterministically from seed `20261128`: a height-mapped mossy disc with a ragged coastline, a central beacon glade, and six original biomes arranged around it.
+Everything is generated deterministically from seed `20261128`: a height-mapped mossy disc with a ragged coastline, a central beacon glade, and six original biomes arranged around it.
 
 | Biome | Character | Signature blocks |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Eight Sky Seeds float one per biome plus two extras, all inside radius 13.5 so t
 ## Systems
 
 ### The crumble
-`clearedRingsAt(t) = floor(t / (300/21))`, capped at 21. Each ring is a set of columns by distance from the centre; clearing a column removes every block in it and marks it unbuildable, so the edge is real, not a texture swap. The core within radius 2 is exempt: the Beacon Tree must be the last thing standing. All 21 rings are gone at exactly 300 seconds, at which point the run is lost anyway — the crumble reaching the beacon is the fail state, not a stalemate.
+`clearedRingsAt(t) = floor(t / (300/21))`, capped at 21. A ring is a set of columns chosen by distance from the centre. Clearing a column deletes every block in it and marks the spot unbuildable, which is why the edge is real and not a texture swap. Radius 2 is exempt so that the Beacon Tree can be the last thing standing. At exactly 300 seconds all 21 rings are gone and the run is already lost: the crumble reaching the beacon is a fail state, never a stalemate.
 
 ### Scoring that rewards nerve
 - Each seed: **1000**.
@@ -52,7 +52,7 @@ A named guide who comments on each seed, the golden drop, the Great Crumble and 
 
 The renderer is a software voxel rasteriser on a 2D canvas: projected cube faces, back-face and neighbour culling, near clipping, depth sorting by face, and cached fog. The sky is a per-biome gradient with a cloud sea, drifting sun and clouds, a volumetric-looking beacon beam, billboard orbs, and a vignette. Type is system fonts; every icon, swatch and portrait is CSS or canvas. No CDN, no assets, no network at runtime.
 
-Palette: deep ink navy, bone white, amber and ember for the island's warmth, teal for seeds and the keeper, violet only at the edges of the end screen. The title screen is deliberately quiet — the island is visible behind it, so the first click feels like stepping through glass.
+Palette: deep ink navy, bone white, amber and ember for the island's warmth, teal for seeds and the keeper, violet only at the edges of the end screen. The title screen stays deliberately quiet — the island is visible behind it, so the first click feels like stepping through glass.
 
 ## Controls
 
@@ -79,7 +79,7 @@ scripts/shot.js  screenshot capture
 
 ## Choices and trade-offs
 
-- **No libraries.** The software renderer is slower than WebGL but fully deterministic, works in any headless browser, and keeps the bundle at five files and roughly 100 KiB.
-- **Golden Seed is additive.** Making it required would turn an optional risk into a chore and break the "eight seeds" clarity of the pitch.
-- **The Great Crumble is cosmetic.** Changing the ring schedule late would feel arbitrary; the tension comes from the light, the particles and the keeper, while the rules stay honest.
-- **Staged screenshot scenes** (`?mode=…`) are part of the game's boot path, not separate mock-ups: they use the real world, HUD and camera, frozen after four frames.
+- **No libraries.** The software renderer is slower than WebGL, but it is deterministic, runs in any headless browser, and keeps the whole game at five files and roughly 100 KiB.
+- **The Golden Seed stays optional.** Requiring it would turn a risk into a chore and blur the "eight seeds" promise of the pitch.
+- **The Great Crumble is presentation only.** Rewriting the ring schedule in the last minute would feel arbitrary; the tension comes from light, particles and the keeper while the rules stay honest.
+- **The screenshot scenes** (`?mode=…`) live in the game's boot path rather than in mock-ups: each one runs the real world, HUD and camera, then freezes after four frames.
