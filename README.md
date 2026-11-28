@@ -1,5 +1,9 @@
 # Crumble Isles
 
+[![make.fun · make-minecraft-01](https://make.fun/badge/make-minecraft-01.svg)](https://make.fun/bounty/make-minecraft-01?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01)
+[![rank](https://make.fun/badge/make-minecraft-01/lalangweb3/crumble-isles-freebuff-20261128/rank.svg)](https://make.fun/bounty/make-minecraft-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01)
+[![reward](https://make.fun/badge/make-minecraft-01/lalangweb3/crumble-isles-freebuff-20261128/reward.svg)](https://make.fun/bounty/make-minecraft-01?utm_source=github&utm_medium=readme&utm_campaign=make-minecraft-01)
+
 A first-person voxel sandbox on one floating island that is eating itself. The rim falls away ring by ring; gather all eight Sky Seeds and wake the Beacon Tree before the island reaches its own heart.
 
 Everything — terrain, textures, sky, particles, HUD, even the keeper's portrait — is drawn in code. No libraries, no fonts, no image files, no network requests.
